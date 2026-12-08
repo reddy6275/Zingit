@@ -34,6 +34,7 @@
       <a href="/report/lost" class="btn">Report Lost Item</a>
       <a href="/report/found" class="btn btn-lime">Report Found Item</a>
       <button type="button" id="retry-auth-btn" class="btn btn-sm">Refresh / Re-authenticate</button>
+      <button type="button" id="new-session-btn" class="btn btn-sm btn-obsidian">Switch / New Browser ID</button>
     </div>
   </div>
 </section>
@@ -53,11 +54,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       statusTag.className = "tag tag-amber";
       uidDisplay.textContent = "Firebase Web SDK keys are not configured in environment.";
       errBox.style.display = "block";
-      errBox.textContent = "Set FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN, FIREBASE_PROJECT_ID, and FIREBASE_APP_ID to enable live Anonymous Authentication.";
+      errBox.textContent = "Set FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN, FIREBASE_PROJECT_ID, and FIREBASE_APP_ID (or LOCAL_DEV_MODE=true locally).";
       return;
     }
     if (state.user) {
-      statusTag.textContent = "AUTHENTICATED";
+      statusTag.textContent = state.mode === "local_dev" ? "LOCAL DEV SESSION" : "AUTHENTICATED";
       statusTag.className = "tag tag-lime";
       uidDisplay.textContent = state.user.uid;
       errBox.style.display = "none";
@@ -72,6 +73,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.getElementById("retry-auth-btn").addEventListener("click", async () => {
     await window.FindingAuth.signInAnonymouslyExplicit();
+    await renderState();
+  });
+
+  document.getElementById("new-session-btn").addEventListener("click", async () => {
+    await window.FindingAuth.resetAnonymousSession();
+    window.FindingApp.showToast("Switched to a fresh anonymous session ID!", "success");
     await renderState();
   });
 

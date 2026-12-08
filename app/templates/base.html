@@ -76,6 +76,7 @@
 
   <script>
     window.FIREBASE_CONFIG = {{ firebase_config | tojson }};
+    window.LOCAL_DEV_MODE = {{ local_dev_mode | tojson }};
   </script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>

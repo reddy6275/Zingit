@@ -391,3 +391,18 @@ def test_cases_search_filters_notifications_and_rate_limit(client):
         )
         statuses.append(r.status_code)
     assert 429 in statuses
+
+
+def test_local_dev_mode_strictly_blocked_in_production_and_cloud_run(monkeypatch):
+    from app.config import is_local_dev_mode
+
+    monkeypatch.setattr(Config, "LOCAL_DEV_MODE", True)
+    monkeypatch.setattr(Config, "APP_ENV", "production")
+    assert is_local_dev_mode() is False
+
+    monkeypatch.setattr(Config, "APP_ENV", "development")
+    monkeypatch.setenv("K_SERVICE", "findingit-ai")
+    assert is_local_dev_mode() is False
+
+    monkeypatch.delenv("K_SERVICE", raising=False)
+    assert is_local_dev_mode() is True

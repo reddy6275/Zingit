@@ -10,7 +10,8 @@ from flask import Blueprint, Response, g, jsonify, request
 from pydantic import ValidationError
 
 from app.agents import orchestrator, recovery_agent, verification_agent, vision_agent
-from app.auth import require_auth
+from app.auth import issue_local_dev_token, require_auth
+from app.config import is_local_dev_mode
 from app.schemas import (
     FinderDecisionInput,
     PickupProposalInput,
@@ -33,6 +34,18 @@ def _db_error_response(exc: DatabaseUnavailableError):
 
 def _pydantic_error_details(exc: ValidationError) -> list[dict[str, str]]:
     return [{"field": ".".join(str(x) for x in e.get("loc", [])), "message": str(e.get("msg", "Invalid value"))} for e in exc.errors()]
+
+
+@api_bp.post("/local-auth/session")
+def local_dev_session():
+    """Issue a signed local-dev anonymous session token ONLY when LOCAL_DEV_MODE=true in local development."""
+    if not is_local_dev_mode():
+        return jsonify({"error": "Local development auth is disabled."}), 404
+    body = request.get_json(silent=True) or {}
+    requested_uid = str(body.get("uid") or "").strip()
+    uid = requested_uid if requested_uid.startswith("local_") and len(requested_uid) >= 10 else f"local_{uuid.uuid4().hex[:12]}"
+    token = issue_local_dev_token(uid)
+    return jsonify({"uid": uid, "token": token, "mode": "local_dev"}), 200
 
 
 @api_bp.get("/me")

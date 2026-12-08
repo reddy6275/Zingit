@@ -6,7 +6,7 @@ from typing import Any, Optional
 
 from flask import Flask, jsonify
 
-from app.config import Config, get_public_firebase_config
+from app.config import Config, get_public_firebase_config, is_local_dev_mode
 
 
 def create_app(test_config: Optional[dict[str, Any]] = None) -> Flask:
@@ -23,6 +23,11 @@ def create_app(test_config: Optional[dict[str, Any]] = None) -> Flask:
         app.config["DEBUG"] = False
         app.debug = False
 
+    if is_local_dev_mode() and not app.config.get("TESTING"):
+        from app.services.firestore_service import LocalJsonDevStore, store
+
+        store.use_test_store(LocalJsonDevStore())
+
     from app.routes.api import api_bp
     from app.routes.pages import pages_bp
 
@@ -35,6 +40,7 @@ def create_app(test_config: Optional[dict[str, Any]] = None) -> Flask:
             "app_name": "FINDINGIT ai",
             "tagline": "Lost things. Found stories.",
             "firebase_config": get_public_firebase_config(),
+            "local_dev_mode": is_local_dev_mode(),
         }
 
     @app.after_request

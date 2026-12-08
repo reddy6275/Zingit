@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import os
 import threading
 import uuid
 from datetime import datetime, timezone
@@ -851,6 +853,115 @@ class InMemoryTestStore:
         items = [dict(v) for v in self.collections["agent_logs"].values()]
         items.sort(key=lambda x: x.get("created_at", ""), reverse=True)
         return items[:limit]
+
+
+class LocalJsonDevStore(InMemoryTestStore):
+    """Development-only JSON-backed store (never used in production or Cloud Run)."""
+
+    def __init__(self, path: str = ".local_dev_store.json") -> None:
+        super().__init__()
+        self._path = path
+        self._io_lock = threading.Lock()
+        self._load()
+
+    def _load(self) -> None:
+        if not os.path.exists(self._path):
+            return
+        try:
+            with open(self._path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            if isinstance(data, dict):
+                for k in self.collections:
+                    if isinstance(data.get(k), dict):
+                        self.collections[k] = data[k]
+        except Exception as exc:
+            logger.warning("Could not load local dev store %s: %s", self._path, exc)
+
+    def _save(self) -> None:
+        with self._io_lock:
+            tmp_path = f"{self._path}.tmp"
+            with open(tmp_path, "w", encoding="utf-8") as fh:
+                json.dump(self.collections, fh, indent=2)
+            os.replace(tmp_path, self._path)
+
+    def upsert_user(self, uid, claims):
+        res = super().upsert_user(uid, claims)
+        self._save()
+        return res
+
+    def create_report(self, report_doc, private_doc=None, image_doc=None):
+        res = super().create_report(report_doc, private_doc=private_doc, image_doc=image_doc)
+        self._save()
+        return res
+
+    def update_report(self, report_id, updates):
+        res = super().update_report(report_id, updates)
+        self._save()
+        return res
+
+    def set_vision_cache(self, sha256_hex, result, model):
+        super().set_vision_cache(sha256_hex, result, model)
+        self._save()
+
+    def check_and_increment_ai_usage(self, uid):
+        res = super().check_and_increment_ai_usage(uid)
+        self._save()
+        return res
+
+    def upsert_match(self, match_doc):
+        res = super().upsert_match(match_doc)
+        self._save()
+        return res
+
+    def update_match(self, match_id, updates):
+        res = super().update_match(match_id, updates)
+        self._save()
+        return res
+
+    def set_verification(self, match_id, doc):
+        res = super().set_verification(match_id, doc)
+        self._save()
+        return res
+
+    def update_verification(self, match_id, updates):
+        res = super().update_verification(match_id, updates)
+        self._save()
+        return res
+
+    def create_recovery_tx(self, recovery_doc):
+        res = super().create_recovery_tx(recovery_doc)
+        self._save()
+        return res
+
+    def update_recovery(self, match_id, updates):
+        res = super().update_recovery(match_id, updates)
+        self._save()
+        return res
+
+    def confirm_handover_tx(self, match_id, actor_uid):
+        res = super().confirm_handover_tx(match_id, actor_uid)
+        self._save()
+        return res
+
+    def create_notification(self, uid, notif_type, title, message, link, dedupe_key):
+        res = super().create_notification(uid, notif_type, title, message, link, dedupe_key)
+        self._save()
+        return res
+
+    def mark_notification_read(self, uid, notification_id):
+        res = super().mark_notification_read(uid, notification_id)
+        self._save()
+        return res
+
+    def mark_all_notifications_read(self, uid):
+        res = super().mark_all_notifications_read(uid)
+        self._save()
+        return res
+
+    def log_agent_event(self, agent_name, event_type, status, summary, report_id="", match_id="", retryable=False, retry_payload=None):
+        res = super().log_agent_event(agent_name, event_type, status, summary, report_id, match_id, retryable, retry_payload)
+        self._save()
+        return res
 
 
 class StoreProxy:

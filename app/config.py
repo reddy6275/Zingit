@@ -34,6 +34,7 @@ class Config:
     """Base configuration for FINDINGIT ai."""
 
     APP_ENV: str = os.getenv("APP_ENV", "development").lower()
+    LOCAL_DEV_MODE: bool = os.getenv("LOCAL_DEV_MODE", "false").lower() == "true"
     TESTING: bool = False
     DEBUG: bool = False
 
@@ -90,3 +91,12 @@ def get_public_firebase_config() -> dict[str, str]:
         "projectId": Config.FIREBASE_PROJECT_ID,
         "appId": Config.FIREBASE_APP_ID,
     }
+
+
+def is_local_dev_mode() -> bool:
+    """Allow local JSON + local anonymous auth ONLY in local non-Cloud-Run development."""
+    if os.getenv("K_SERVICE"):
+        return False
+    if Config.APP_ENV != "development":
+        return False
+    return Config.LOCAL_DEV_MODE
