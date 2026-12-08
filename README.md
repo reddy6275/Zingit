@@ -81,7 +81,7 @@ The Detective Agent computes a **heuristic similarity score (0–100%)**—expli
 
 ## Security & Privacy Architecture
 
-- **Private Data Isolation**: Ownership-identifying clues live in `private_reports` and are never included in public report documents, match responses, or verification APIs.
+- **Private Data Isolation**: Ownership-identifying clues live in `private_reports` and are never included in public report documents, match responses, or verification APIs. Direct browser access to Firestore is blocked via [firestore.rules](firestore.rules); all reads/writes go through the authenticated Flask backend.
 - **Image Hardening**: Validates JPEG/PNG/WebP up to 5 MB, strips all EXIF metadata via Pillow, resizes/compresses within Firestore document limits, and serves images strictly through `/api/images/<report_id>` with Bearer token authorization.
 - **Prompt Injection Defense**: User text is isolated inside `<untrusted_user_data>` tags and validated via Pydantic v2 schemas.
 - **Abuse Controls**: Sliding-window rate limiting + per-user and global daily Gemini quota enforcement.

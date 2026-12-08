@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ZINGIT accesses Firestore exclusively from the Flask backend (Admin/Cloud SDK,
+    // which uses IAM and bypasses client rules). Deny all direct client SDK access
+    // to private evidence, verifications, images, matches, and operational collections.
+    match /users/{userId} {
+      allow read: if request.auth != null
+        && request.auth.uid == userId
+        && request.auth.token.firebase.sign_in_provider == "anonymous";
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
