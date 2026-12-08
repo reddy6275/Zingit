@@ -1,9 +1,9 @@
-# FINDINGIT ai
+# ZINGIT
 
 > **Lost things. Found stories.**
 > *PS 01 — The Lost & Found Detective*
 
-**FINDINGIT ai** is an AI-powered multi-agent Lost & Found platform built with Python, Flask, Google Gemini (Google GenAI SDK), Google Cloud Firestore, Firebase Anonymous Authentication, and Cloud Run. It automatically connects lost-item dossiers with found-item submissions using multimodal image intelligence, weighted similarity matching, zero-leak ownership verification, and atomic dual-party campus handover tracking.
+**ZINGIT** is an AI-powered multi-agent Lost & Found platform built with Python, Flask, Google Gemini (Google GenAI SDK), Google Cloud Firestore, Firebase Anonymous Authentication, and Cloud Run. It automatically connects lost-item dossiers with found-item submissions using multimodal image intelligence, weighted similarity matching, zero-leak ownership verification, and atomic dual-party campus handover tracking.
 
 ---
 
@@ -74,7 +74,7 @@ The Detective Agent computes a **heuristic similarity score (0–100%)**—expli
 - **Google Gemini (`google-genai`)**: Multimodal structured extraction & bounded semantic match reasoning.
 - **Google Cloud Firestore**: Persistent collections (`users`, `reports`, `private_reports`, `report_images`, `vision_cache`, `matches`, `verifications`, `recoveries`, `notifications`, `agent_logs`, `ai_usage_limits`) with atomic transactions.
 - **Firebase Anonymous Authentication (`firebase-admin` + Web SDK)**: Persistent browser identity and server-side ID token verification.
-- **Google Cloud Run + Secret Manager**: Single containerized Flask + Gunicorn service (`findingit-ai`).
+- **Google Cloud Run + Secret Manager**: Single containerized Flask + Gunicorn service (`ZINGIT-ai`).
 - **Frontend**: HTML5, CSS3, Vanilla JS, Jinja2, GSAP + ScrollTrigger, Lenis, Lucide Icons, Canvas Confetti.
 
 ---
@@ -115,10 +115,10 @@ pytest -v
 
 ---
 
-## Cloud Run Deployment (`findingit-ai`)
+## Cloud Run Deployment (`ZINGIT-ai`)
 
 ```bash
-gcloud run deploy findingit-ai \
+gcloud run deploy ZINGIT-ai \
   --source . \
   --region asia-south1 \
   --allow-unauthenticated \

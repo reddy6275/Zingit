@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Signals — Notifications — FINDINGIT ai{% endblock %}
+{% block title %}Signals — Notifications — ZINGIT{% endblock %}
 
 {% block content %}
 <div style="max-width:860px;margin:0 auto;">
@@ -92,7 +92,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  window.addEventListener("findingit:auth-ready", loadNotifications);
+  window.addEventListener("ZINGIT:auth-ready", loadNotifications);
   if (window.FindingAuth && window.FindingAuth.getCurrentUid()) loadNotifications();
 });
 </script>

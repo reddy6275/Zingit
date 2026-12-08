@@ -1,4 +1,4 @@
-"""Initial health and startup tests for FINDINGIT ai."""
+"""Initial health and startup tests for ZINGIT."""
 
 from app import create_app
 
@@ -10,7 +10,7 @@ def test_healthz_returns_200():
     assert res.status_code == 200
     data = res.get_json()
     assert data["status"] == "ok"
-    assert data["service"] == "findingit-ai"
+    assert data["service"] == "ZINGIT-ai"
 
 
 def test_security_headers_present():

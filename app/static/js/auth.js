@@ -1,5 +1,5 @@
 /**
- * Authentication Manager for FINDINGIT ai.
+ * Authentication Manager for ZINGIT.
  * Uses Firebase Anonymous Auth when configured; in local development (LOCAL_DEV_MODE=true)
  * uses a browser-specific signed local session token so all workflows can run locally.
  * Never bypasses production authentication.
@@ -30,7 +30,7 @@
   }
 
   async function initLocalDevSession(forceNew = false) {
-    let savedUid = forceNew ? "" : (localStorage.getItem("findingit_local_uid") || "");
+    let savedUid = forceNew ? "" : (localStorage.getItem("ZINGIT_local_uid") || "");
     const res = await fetch("/api/local-auth/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -40,11 +40,11 @@
       return { configured: false, error: "Local dev session endpoint unavailable.", user: null };
     }
     const data = await res.json();
-    localStorage.setItem("findingit_local_uid", data.uid);
+    localStorage.setItem("ZINGIT_local_uid", data.uid);
     localToken = data.token;
     currentUser = { uid: data.uid, mode: "local_dev" };
     updateSessionBadge(currentUser, "local_dev");
-    window.dispatchEvent(new CustomEvent("findingit:auth-ready", { detail: { uid: data.uid, mode: "local_dev" } }));
+    window.dispatchEvent(new CustomEvent("ZINGIT:auth-ready", { detail: { uid: data.uid, mode: "local_dev" } }));
     return { configured: true, mode: "local_dev", user: currentUser };
   }
 
@@ -85,7 +85,7 @@
             if (user) {
               currentUser = user;
               updateSessionBadge(user, "firebase");
-              window.dispatchEvent(new CustomEvent("findingit:auth-ready", { detail: { uid: user.uid } }));
+              window.dispatchEvent(new CustomEvent("ZINGIT:auth-ready", { detail: { uid: user.uid } }));
               unsubscribe();
               resolve({ configured: true, mode: "firebase", user });
             } else {
@@ -93,7 +93,7 @@
                 const cred = await authInstance.signInAnonymously();
                 currentUser = cred.user;
                 updateSessionBadge(currentUser, "firebase");
-                window.dispatchEvent(new CustomEvent("findingit:auth-ready", { detail: { uid: currentUser.uid } }));
+                window.dispatchEvent(new CustomEvent("ZINGIT:auth-ready", { detail: { uid: currentUser.uid } }));
                 unsubscribe();
                 resolve({ configured: true, mode: "firebase", user: currentUser });
               } catch (err) {
@@ -133,7 +133,7 @@
 
   async function resetAnonymousSession() {
     if (isLocalDev && !hasValidFirebaseConfig()) {
-      localStorage.removeItem("findingit_local_uid");
+      localStorage.removeItem("ZINGIT_local_uid");
       readyPromise = null;
       return initFirebase();
     }

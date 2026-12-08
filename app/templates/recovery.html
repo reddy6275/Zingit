@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Recovery Tracking — FINDINGIT ai{% endblock %}
+{% block title %}Recovery Tracking — ZINGIT{% endblock %}
 
 {% block content %}
 <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
@@ -189,7 +189,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  window.addEventListener("findingit:auth-ready", loadRecovery);
+  window.addEventListener("ZINGIT:auth-ready", loadRecovery);
   if (window.FindingAuth && window.FindingAuth.getCurrentUid()) loadRecovery();
 });
 </script>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Intelligence Feed — FINDINGIT ai{% endblock %}
+{% block title %}Intelligence Feed — ZINGIT{% endblock %}
 {% block body_class %}theme-obsidian{% endblock %}
 
 {% block content %}
@@ -99,7 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.getElementById("refresh-feed-btn").addEventListener("click", loadFeed);
-  window.addEventListener("findingit:auth-ready", loadFeed);
+  window.addEventListener("ZINGIT:auth-ready", loadFeed);
   if (window.FindingAuth && window.FindingAuth.getCurrentUid()) loadFeed();
 });
 </script>

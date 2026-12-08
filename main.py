@@ -1,4 +1,4 @@
-"""Gunicorn / WSGI entry point for FINDINGIT ai."""
+"""Gunicorn / WSGI entry point for ZINGIT."""
 
 from app import create_app
 

@@ -1,4 +1,4 @@
-# PLAN.md — FINDINGIT ai Implementation Plan
+# PLAN.md — ZINGIT Implementation Plan
 
 ## Architecture Overview
 Single deployable Flask + Gunicorn application:
@@ -33,5 +33,5 @@ Single deployable Flask + Gunicorn application:
 - [ ] Real Agent Intelligence Feed with live logs & retry controls
 - [ ] Real Notifications with read/unread states & active-tab-aware polling
 - [ ] Pytest suite passing + Browser E2E two-session test passing
-- [ ] Deployed on Cloud Run (`findingit-ai`) with `/healthz` 200 OK
+- [ ] Deployed on Cloud Run (`ZINGIT-ai`) with `/healthz` 200 OK
 - [ ] Public GitHub repo with single `main` branch, < 10 MB, zero secrets

@@ -1,5 +1,5 @@
 /**
- * Animation Engine for FINDINGIT ai:
+ * Animation Engine for ZINGIT:
  * Uses free GSAP core + ScrollTrigger + Lenis smooth scrolling + lightweight SVG/cursor effects.
  * Strictly respects prefers-reduced-motion and the user Reduce Motion toggle,
  * and never blocks forms or navigation if CDNs fail.

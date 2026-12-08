@@ -1,4 +1,4 @@
-# DESIGN.md — FINDINGIT ai Design System
+# DESIGN.md — ZINGIT Design System
 
 Extracted directly from the 11 Google Stitch reference screens.
 
@@ -38,7 +38,7 @@ Extracted directly from the 11 Google Stitch reference screens.
 
 ## 5. Navigation & Layout Shell
 - **Top Sticky Navigation Bar**: Full-width `#FFFFFF` bar with bottom `2px solid #141414`.
-  - Left: Square obsidian emblem + `FINDINGIT` bold wordmark + Signal Orange `ai` badge.
+  - Left: Square obsidian emblem + `ZINGIT` bold wordmark + Signal Orange `ai` badge.
   - Center links: `Command HQ` (`/dashboard`), `Report Lost` (`/report/lost`), `Report Found` (`/report/found`), `The Matchboard` (`/matches`), `My Cases` (`/cases`), `Intelligence Feed` (`/agents`).
   - Right controls: Notification bell (`/notifications`) with live unread badge, `Reduce Motion` toggle, and Lavender user/session pill (`ANON #XXXX` + `/auth`).
   - Active nav link receives crisp Obsidian (`#141414`) or contextual color pill highlight (`#FF5836` on Report Lost/Found, `#D6F840` on Matchboard/Agents).

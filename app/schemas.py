@@ -1,4 +1,4 @@
-"""Pydantic v2 validation schemas for FINDINGIT ai."""
+"""Pydantic v2 validation schemas for ZINGIT."""
 
 from __future__ import annotations
 

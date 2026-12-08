@@ -1,7 +1,7 @@
-# AGENTS.md — Permanent Engineering Instructions for FINDINGIT ai
+# AGENTS.md — Permanent Engineering Instructions for ZINGIT
 
 ## 1. Mission & Identity
-- **Product**: FINDINGIT ai — *"Lost things. Found stories."*
+- **Product**: ZINGIT — *"Lost things. Found stories."*
 - **Problem Statement**: PS 01 — The Lost & Found Detective.
 - **Architecture**: Single deployable Python Flask + Gunicorn monolith serving Jinja2 HTML5/CSS3/Vanilla JS templates, backed by Google Cloud Firestore, Firebase Anonymous Authentication, and Google GenAI SDK (Gemini).
 

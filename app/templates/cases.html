@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}My Cases — Digital Investigation Folders — FINDINGIT ai{% endblock %}
+{% block title %}My Cases — Digital Investigation Folders — ZINGIT{% endblock %}
 
 {% block content %}
 <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:20px;">
@@ -219,7 +219,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById(id).addEventListener("change", loadCases);
   });
 
-  window.addEventListener("findingit:auth-ready", loadCases);
+  window.addEventListener("ZINGIT:auth-ready", loadCases);
   if (window.FindingAuth && window.FindingAuth.getCurrentUid()) loadCases();
 });
 </script>

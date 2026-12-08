@@ -1,4 +1,4 @@
-"""Shared Pytest fixtures for FINDINGIT ai automated test suite."""
+"""Shared Pytest fixtures for ZINGIT automated test suite."""
 
 from __future__ import annotations
 

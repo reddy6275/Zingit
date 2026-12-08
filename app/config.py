@@ -31,7 +31,7 @@ def _fetch_secret(project_id: str, secret_id: str) -> Optional[str]:
 
 
 class Config:
-    """Base configuration for FINDINGIT ai."""
+    """Base configuration for ZINGIT."""
 
     APP_ENV: str = os.getenv("APP_ENV", "development").lower()
     LOCAL_DEV_MODE: bool = os.getenv("LOCAL_DEV_MODE", "false").lower() == "true"

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Ownership Verification — FINDINGIT ai{% endblock %}
+{% block title %}Ownership Verification — ZINGIT{% endblock %}
 
 {% block content %}
 <div style="max-width:860px;margin:0 auto;">
@@ -220,7 +220,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  window.addEventListener("findingit:auth-ready", loadVerification);
+  window.addEventListener("ZINGIT:auth-ready", loadVerification);
   if (window.FindingAuth && window.FindingAuth.getCurrentUid()) loadVerification();
 });
 </script>

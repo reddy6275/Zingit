@@ -28,4 +28,4 @@ def test_all_screens_render_cleanly_with_accessibility_landmarks(client, path):
     assert 'href="#main-content"' in html
     assert 'id="main-content"' in html
     assert 'id="reduce-motion-btn"' in html
-    assert "FINDINGIT" in html
+    assert "ZINGIT" in html

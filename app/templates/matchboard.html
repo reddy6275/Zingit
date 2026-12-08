@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}The Matchboard — FINDINGIT ai{% endblock %}
+{% block title %}The Matchboard — ZINGIT{% endblock %}
 
 {% block content %}
 <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
@@ -206,7 +206,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  window.addEventListener("findingit:auth-ready", initMatchboard);
+  window.addEventListener("ZINGIT:auth-ready", initMatchboard);
   if (window.FindingAuth && window.FindingAuth.getCurrentUid()) initMatchboard();
 });
 </script>

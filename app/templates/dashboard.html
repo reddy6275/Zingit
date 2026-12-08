@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Command HQ — FINDINGIT ai{% endblock %}
+{% block title %}Command HQ — ZINGIT{% endblock %}
 
 {% block content %}
 <div class="bento-hero" style="margin-bottom:20px;">
@@ -172,7 +172,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  window.addEventListener("findingit:auth-ready", loadDashboard);
+  window.addEventListener("ZINGIT:auth-ready", loadDashboard);
   if (window.FindingAuth && window.FindingAuth.getCurrentUid()) loadDashboard();
 });
 </script>

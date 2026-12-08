@@ -1,4 +1,4 @@
-"""Flask application factory for FINDINGIT ai."""
+"""Flask application factory for ZINGIT."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def create_app(test_config: Optional[dict[str, Any]] = None) -> Flask:
     @app.context_processor
     def inject_globals() -> dict[str, Any]:
         return {
-            "app_name": "FINDINGIT ai",
+            "app_name": "ZINGIT",
             "tagline": "Lost things. Found stories.",
             "firebase_config": get_public_firebase_config(),
             "local_dev_mode": is_local_dev_mode(),

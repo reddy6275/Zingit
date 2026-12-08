@@ -1,4 +1,4 @@
-"""Authenticated JSON API endpoints for FINDINGIT ai."""
+"""Authenticated JSON API endpoints for ZINGIT."""
 
 from __future__ import annotations
 

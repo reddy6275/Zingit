@@ -98,14 +98,14 @@
   // Reduce Motion Toggle
   function initReduceMotionToggle() {
     const btn = document.getElementById("reduce-motion-btn");
-    const saved = localStorage.getItem("findingit_reduce_motion") === "1";
+    const saved = localStorage.getItem("ZINGIT_reduce_motion") === "1";
     if (saved) document.documentElement.classList.add("reduce-motion");
     if (btn) {
       btn.setAttribute("aria-pressed", saved ? "true" : "false");
       btn.addEventListener("click", () => {
         const next = !document.documentElement.classList.contains("reduce-motion");
         document.documentElement.classList.toggle("reduce-motion", next);
-        localStorage.setItem("findingit_reduce_motion", next ? "1" : "0");
+        localStorage.setItem("ZINGIT_reduce_motion", next ? "1" : "0");
         btn.setAttribute("aria-pressed", next ? "true" : "false");
         showToast(next ? "Animations reduced." : "Animations enabled.", "info");
       });
@@ -156,6 +156,6 @@
     if (window.lucide && typeof window.lucide.createIcons === "function") {
       window.lucide.createIcons();
     }
-    window.addEventListener("findingit:auth-ready", startNotificationPolling);
+    window.addEventListener("ZINGIT:auth-ready", startNotificationPolling);
   });
 })();

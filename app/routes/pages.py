@@ -1,4 +1,4 @@
-"""Server-rendered page routes and public health check for FINDINGIT ai."""
+"""Server-rendered page routes and public health check for ZINGIT."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def healthz():
     return jsonify(
         {
             "status": "ok",
-            "service": "findingit-ai",
+            "service": "ZINGIT-ai",
             "environment": current_app.config.get("APP_ENV", "development"),
             "gemini_configured": bool(Config.GEMINI_API_KEY),
             "firestore_client_ready": db_ready,
