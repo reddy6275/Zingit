@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}Recovery Tracking — FINDINGIT ai{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+  <div>
+    <span class="micro-label">SCREEN 11 // RECOVERY AGENT</span>
+    <h1 class="page-title">Animated Recovery Timeline</h1>
+  </div>
+  <span id="rec-status-pill" class="tag tag-lavender">LOADING...</span>
+</div>
+
+<div id="recovery-root" class="grid-2">
+  <div class="skeleton" style="height:340px;"></div>
+  <div class="skeleton" style="height:340px;"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.FindingApp.renderAuthWarningIfNeeded("global-auth-banner");
+  const matchId = {{ match_id | tojson }};
+  const safeLocations = {{ safe_locations | tojson }};
+  const esc = window.FindingApp.escapeHtml;
+  let celebrated = false;
+
+  async function loadRecovery() {
+    const root = document.getElementById("recovery-root");
+    const statusPill = document.getElementById("rec-status-pill");
+    try {
+      const data = await window.FindingApp.apiFetch(`/api/recoveries/${encodeURIComponent(matchId)}`);
+      const rec = data.recovery;
+      const role = data.viewer_role;
+      statusPill.textContent = rec.status.replace(/_/g, " ").toUpperCase();
+      statusPill.className = `tag ${rec.status === 'recovered' ? 'tag-lime' : 'tag-lavender'}`;
+
+      const steps = [
+        { key: "match_discovered", label: "Match Discovered" },
+        { key: "ownership_verified", label: "Ownership Verified" },
+        { key: "finder_approved", label: "Finder Approved" },
+        { key: "pickup_proposed", label: "Public Campus Pickup Proposed" },
+        { key: "pickup_accepted", label: "Pickup Schedule Accepted" },
+        { key: "handover", label: "Dual Handover Confirmed (Owner & Finder)" },
+        { key: "recovered", label: "Item Recovered — Case Closed" },
+      ];
+
+      const completedKeys = new Set((rec.timeline || []).map((t) => t.step));
+      const bothHandover = rec.owner_confirmed && rec.finder_confirmed;
+
+      const timelineHtml = steps.map((st, idx) => {
+        let done = completedKeys.has(st.key);
+        if (st.key === "handover") done = bothHandover;
+        if (st.key === "recovered") done = rec.status === "recovered";
+        return `
+          <li class="timeline-item ${done ? 'done' : ''}">
+            <span class="timeline-dot">${done ? '&#10003;' : idx + 1}</span>
+            <div>
+              <div class="font-display" style="font-weight:700;">${esc(st.label)}</div>
+              ${st.key === "handover" ? `<div class="font-mono" style="font-size:0.73rem;color:var(--ink-muted);">Owner: ${rec.owner_confirmed ? 'Confirmed' : 'Pending'} &bull; Finder: ${rec.finder_confirmed ? 'Confirmed' : 'Pending'}</div>` : ""}
+            </div>
+          </li>
+        `;
+      }).join("");
+
+      const defaultDate = rec.pickup_date || new Date().toISOString().slice(0, 10);
+      const canAccept = rec.status === "pickup_proposed" && rec.proposed_by_uid && rec.proposed_by_uid !== window.FindingAuth.getCurrentUid();
+      const myConfirmed = role === "claimant" ? rec.owner_confirmed : rec.finder_confirmed;
+
+      root.innerHTML = `
+        <section class="nb-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="micro-label">OFFICIAL RECOVERY TRACK</span>
+            <span class="font-mono" style="font-size:0.75rem;">${esc(rec.lost_case_ref)} &harr; ${esc(rec.found_case_ref)}</span>
+          </div>
+          <ul class="timeline-list">${timelineHtml}</ul>
+          ${rec.status === "recovered" ? `
+            <div style="margin-top:20px;text-align:center;">
+              <div id="case-closed-stamp" class="case-closed-stamp">CASE CLOSED</div>
+              <p class="font-mono" style="font-size:0.78rem;margin-top:10px;">Both parties confirmed handover. Story complete!</p>
+            </div>
+          ` : ""}
+        </section>
+
+        <section class="nb-card obsidian" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
+          <div>
+            <span class="tag tag-lime">ROLE: ${esc(role.toUpperCase())}</span>
+            <h2 class="font-display" style="margin:10px 0 6px;color:#fff;">${esc(rec.item_name)}</h2>
+            <p style="margin:0;color:#A8A29E;font-size:0.88rem;">
+              Coordinate handoff exclusively at supervised public campus desks.
+            </p>
+          </div>
+
+          ${rec.status !== "recovered" ? `
+            <form id="pickup-proposal-form" style="border-top:1px solid #333;padding-top:14px;">
+              <div class="field-group">
+                <label class="field-label" style="color:#E5E5E5;" for="pickup-location">Safe Public Campus Location</label>
+                <select class="field-select" style="background:#242424;color:#fff;border-color:#444;" id="pickup-location">
+                  ${safeLocations.map((loc) => `<option value="${esc(loc)}" ${loc === rec.pickup_location ? 'selected' : ''}>${esc(loc)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="grid-2">
+                <div class="field-group">
+                  <label class="field-label" style="color:#E5E5E5;" for="pickup-date">Pickup Date</label>
+                  <input class="field-input" style="background:#242424;color:#fff;border-color:#444;" id="pickup-date" type="date" value="${esc(defaultDate)}" required>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" style="color:#E5E5E5;" for="pickup-time">Pickup Time</label>
+                  <input class="field-input" style="background:#242424;color:#fff;border-color:#444;" id="pickup-time" type="time" value="${esc(rec.pickup_time || '15:00')}" required>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-sm btn-lavender btn-block">Propose / Update Pickup Schedule</button>
+            </form>
+          ` : `
+            <div class="nb-card lime" style="box-shadow:none;">
+              <strong>Recovered at:</strong> ${esc(rec.pickup_location)} (${esc(rec.pickup_date)} ${esc(rec.pickup_time)})
+            </div>
+          `}
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid #333;padding-top:14px;">
+            ${canAccept ? `<button type="button" id="accept-pickup-btn" class="btn btn-lime" style="flex:1;">Accept Proposed Pickup</button>` : ""}
+            ${rec.status !== "recovered" ? `
+              <button type="button" id="confirm-handover-btn" class="btn btn-orange" style="flex:1;" ${myConfirmed ? 'disabled' : ''}>
+                ${myConfirmed ? 'Your Handover Confirmed (Waiting Counterparty)' : `Confirm ${role === 'claimant' ? 'Owner' : 'Finder'} Handover`}
+              </button>
+            ` : `<a href="/cases" class="btn btn-lime btn-block">Return to My Cases</a>`}
+          </div>
+        </section>
+      `;
+
+      const propForm = document.getElementById("pickup-proposal-form");
+      if (propForm) {
+        propForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          try {
+            await window.FindingApp.apiFetch(`/api/recoveries/${encodeURIComponent(matchId)}/propose`, {
+              method: "POST",
+              body: JSON.stringify({
+                pickup_location: document.getElementById("pickup-location").value,
+                pickup_date: document.getElementById("pickup-date").value,
+                pickup_time: document.getElementById("pickup-time").value,
+              }),
+            });
+            window.FindingApp.showToast("Pickup proposal sent!", "success");
+            await loadRecovery();
+          } catch (err) {
+            window.FindingApp.showToast(err.message, "error");
+          }
+        });
+      }
+
+      const accBtn = document.getElementById("accept-pickup-btn");
+      if (accBtn) {
+        accBtn.addEventListener("click", async () => {
+          try {
+            await window.FindingApp.apiFetch(`/api/recoveries/${encodeURIComponent(matchId)}/accept`, { method: "POST" });
+            window.FindingApp.showToast("Pickup accepted!", "success");
+            await loadRecovery();
+          } catch (err) {
+            window.FindingApp.showToast(err.message, "error");
+          }
+        });
+      }
+
+      const confBtn = document.getElementById("confirm-handover-btn");
+      if (confBtn) {
+        confBtn.addEventListener("click", async () => {
+          confBtn.disabled = true;
+          try {
+            const res = await window.FindingApp.apiFetch(`/api/recoveries/${encodeURIComponent(matchId)}/confirm`, { method: "POST" });
+            window.FindingApp.showToast(
+              res.recovery.status === "recovered" ? "CASE CLOSED! Item recovered!" : "Your handover confirmation recorded.",
+              "success"
+            );
+            await loadRecovery();
+          } catch (err) {
+            window.FindingApp.showToast(err.message, "error");
+            confBtn.disabled = false;
+          }
+        });
+      }
+
+      if (rec.status === "recovered" && !celebrated) {
+        celebrated = true;
+        window.FindingAnimations.triggerRecoveryCelebration();
+      }
+    } catch (err) {
+      root.innerHTML = `<div class="nb-card orange" style="grid-column:1/-1;">${esc(err.message)}</div>`;
+    }
+  }
+
+  window.addEventListener("findingit:auth-ready", loadRecovery);
+  if (window.FindingAuth && window.FindingAuth.getCurrentUid()) loadRecovery();
+});
+</script>
+{% endblock %}

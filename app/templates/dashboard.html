@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Command HQ — FINDINGIT ai{% endblock %}
+
+{% block content %}
+<div class="bento-hero" style="margin-bottom:20px;">
+  <div class="nb-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <span class="micro-label">COMMAND HQ // OVERVIEW</span>
+      <span class="tag tag-lavender">LIVE FIRESTORE FEED</span>
+    </div>
+    <div>
+      <h1 class="font-display" style="font-size:clamp(2rem,3.6vw,3rem);line-height:1.02;letter-spacing:-0.03em;margin:14px 0 8px;">
+        Lost things.<br>Found stories.
+      </h1>
+      <p style="margin:0;color:var(--ink-muted);">
+        Real-time campus investigation metrics, AI match signals, and active recovery tracking.
+      </p>
+    </div>
+  </div>
+
+  <a href="/report/lost" class="nb-card orange interactive" style="display:flex;flex-direction:column;justify-content:space-between;min-height:190px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="tag tag-obsidian">01 // LOST</span>
+      <i data-lucide="file-plus-2" style="width:22px;height:22px;" aria-hidden="true"></i>
+    </div>
+    <div>
+      <div class="font-display" style="font-size:1.5rem;font-weight:700;">Report Lost</div>
+      <div style="font-size:0.88rem;font-weight:600;">Open a missing item dossier &rarr;</div>
+    </div>
+  </a>
+
+  <a href="/report/found" class="nb-card lime interactive" style="display:flex;flex-direction:column;justify-content:space-between;min-height:190px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="tag tag-obsidian">02 // FOUND</span>
+      <i data-lucide="camera" style="width:22px;height:22px;" aria-hidden="true"></i>
+    </div>
+    <div>
+      <div class="font-display" style="font-size:1.5rem;font-weight:700;">Report Found</div>
+      <div style="font-size:0.88rem;font-weight:600;">Scan evidence with Gemini AI &rarr;</div>
+    </div>
+  </a>
+</div>
+
+<!-- 4 Live Database-Backed KPI Cards -->
+<div class="grid-4" style="margin-bottom:24px;">
+  <div class="nb-card">
+    <div class="micro-label">ACTIVE LOST REPORTS</div>
+    <div id="stat-active-lost" class="font-display" style="font-size:2.6rem;font-weight:700;margin-top:8px;">&mdash;</div>
+  </div>
+  <div class="nb-card lime">
+    <div class="micro-label" style="color:#141414;">ACTIVE FOUND REPORTS</div>
+    <div id="stat-active-found" class="font-display" style="font-size:2.6rem;font-weight:700;margin-top:8px;">&mdash;</div>
+  </div>
+  <div class="nb-card lavender">
+    <div class="micro-label" style="color:#141414;">MY MATCHES / VERIFS</div>
+    <div id="stat-matches-verifs" class="font-display" style="font-size:2.6rem;font-weight:700;margin-top:8px;">&mdash;</div>
+  </div>
+  <div class="nb-card obsidian">
+    <div class="micro-label" style="color:var(--accent-lime);">ITEMS RECOVERED</div>
+    <div id="stat-recovered" class="font-display" style="font-size:2.6rem;font-weight:700;margin-top:8px;color:#fff;">&mdash;</div>
+  </div>
+</div>
+
+<!-- Bottom 2-Column Split: Featured Match & Recent Cases vs Live Agent Pulse -->
+<div class="grid-2">
+  <section class="nb-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div>
+        <span class="micro-label">ACTIVE INVESTIGATIONS</span>
+        <h2 class="font-display" style="margin:2px 0 0;font-size:1.25rem;">Recent Cases &amp; Matches</h2>
+      </div>
+      <a href="/cases" class="btn btn-sm">All Cases</a>
+    </div>
+    <div id="dashboard-recent-list">
+      <div class="skeleton" style="height:68px;margin-bottom:10px;"></div>
+      <div class="skeleton" style="height:68px;"></div>
+    </div>
+  </section>
+
+  <section class="nb-card obsidian">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div>
+        <span class="micro-label" style="color:var(--accent-lime);">REAL BACKEND TELEMETRY</span>
+        <h2 class="font-display" style="margin:2px 0 0;font-size:1.25rem;color:#fff;">Live Agent Pulse</h2>
+      </div>
+      <a href="/agents" class="btn btn-sm btn-lime">Full Feed</a>
+    </div>
+    <div id="dashboard-agent-pulse" style="display:flex;flex-direction:column;gap:8px;">
+      <div style="color:#A8A29E;font-family:var(--font-mono);font-size:0.82rem;">Waiting for session authentication...</div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.FindingApp.renderAuthWarningIfNeeded("global-auth-banner");
+
+  async function loadDashboard() {
+    const esc = window.FindingApp.escapeHtml;
+    try {
+      const data = await window.FindingApp.apiFetch("/api/dashboard");
+      const s = data.stats || {};
+      window.FindingAnimations.animateCounter(document.getElementById("stat-active-lost"), s.active_lost || 0);
+      window.FindingAnimations.animateCounter(document.getElementById("stat-active-found"), s.active_found || 0);
+      window.FindingAnimations.animateCounter(
+        document.getElementById("stat-matches-verifs"),
+        (s.potential_matches || 0)
+      );
+      window.FindingAnimations.animateCounter(document.getElementById("stat-recovered"), s.recovered_items || 0);
+
+      const recentEl = document.getElementById("dashboard-recent-list");
+      const matches = data.recent_matches || [];
+      const reports = data.recent_reports || [];
+      if (!matches.length && !reports.length) {
+        recentEl.innerHTML = `
+          <div class="nb-card sand" style="box-shadow:none;">
+            <p style="margin:0 0 12px;">No active cases in this browser session yet.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a href="/report/lost" class="btn btn-sm btn-orange">Report Lost Item</a>
+              <a href="/report/found" class="btn btn-sm btn-lime">Report Found Item</a>
+            </div>
+          </div>
+        `;
+      } else {
+        const matchCards = matches.slice(0, 3).map((m) => `
+          <div class="nb-card sand" style="box-shadow:none;padding:14px;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="tag tag-lime">${esc(m.score)}% MATCH</span>
+              <span class="font-mono" style="font-size:0.75rem;">${esc(m.lost_case_ref)} &harr; ${esc(m.found_case_ref)}</span>
+            </div>
+            <div class="font-display" style="font-weight:700;margin:8px 0 4px;">${esc((m.found_summary && m.found_summary.item_name) || "Matched Item")}</div>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+              <a href="/matches/${esc(m.match_id)}" class="btn btn-sm btn-orange">Open Matchboard</a>
+              <a href="/verify/${esc(m.match_id)}" class="btn btn-sm btn-lavender">Verification</a>
+            </div>
+          </div>
+        `).join("");
+
+        const repCards = reports.slice(0, 3).map((r) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px dashed #D6CFC2;gap:8px;">
+            <div>
+              <span class="tag ${r.report_type === 'lost' ? 'tag-orange' : 'tag-lime'}">${esc(r.report_type)}</span>
+              <strong style="margin-left:6px;">${esc(r.item_name)}</strong>
+              <span class="font-mono" style="font-size:0.74rem;color:var(--ink-muted);margin-left:6px;">${esc(r.case_ref)}</span>
+            </div>
+            <span class="tag">${esc(r.status)}</span>
+          </div>
+        `).join("");
+
+        recentEl.innerHTML = matchCards + repCards;
+      }
+
+      const pulseEl = document.getElementById("dashboard-agent-pulse");
+      const logs = data.agent_pulse || [];
+      if (!logs.length) {
+        pulseEl.innerHTML = `<div style="color:#A8A29E;font-family:var(--font-mono);font-size:0.82rem;">No agent executions recorded yet. Submit a report to trigger the pipeline.</div>`;
+      } else {
+        pulseEl.innerHTML = logs.map((l) => `
+          <div class="log-row ${l.status === 'failed' ? 'failed' : ''}">
+            <div>
+              <span class="tag ${l.agent_name === 'vision' ? 'tag-orange' : l.agent_name === 'detective' ? 'tag-lime' : l.agent_name === 'verification' ? 'tag-lavender' : 'tag-obsidian'}">[${esc(l.agent_name)}]</span>
+              <span style="margin-left:8px;color:#F4F0E8;">${esc(l.summary)}</span>
+            </div>
+            <span class="tag ${l.status === 'failed' ? 'tag-crimson' : 'tag-lime'}">${esc(l.status)}</span>
+          </div>
+        `).join("");
+      }
+    } catch (err) {
+      document.getElementById("dashboard-recent-list").innerHTML = `<div class="nb-card orange" style="box-shadow:none;">${esc(err.message)}</div>`;
+    }
+  }
+
+  window.addEventListener("findingit:auth-ready", loadDashboard);
+  if (window.FindingAuth && window.FindingAuth.getCurrentUid()) loadDashboard();
+});
+</script>
+{% endblock %}

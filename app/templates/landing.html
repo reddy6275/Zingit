@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}FINDINGIT ai — Lost? Not For Long.{% endblock %}
+
+{% block content %}
+<section class="hero-wrap">
+  <div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;" data-anim="hero">
+      <span class="tag tag-lime">4-AGENT AI DETECTIVE</span>
+      <span class="tag tag-lavender">GEMINI MULTIMODAL</span>
+      <span class="tag">ZERO-REGISTRATION ENTRY</span>
+    </div>
+
+    <h1 class="hero-h1" data-anim="hero">
+      LOST?<br>
+      NOT FOR LONG.
+    </h1>
+
+    <p style="font-size:1.08rem;max-width:560px;color:var(--ink-muted);" data-anim="hero">
+      <strong>FINDINGIT ai</strong> connects lost-item reports with found-item submissions using Gemini image intelligence,
+      weighted detective scoring, private ownership verification, and safe campus pickup coordination.
+      <em>Lost things. Found stories.</em>
+    </p>
+
+    <div class="hero-cta-grid" data-anim="hero">
+      <a href="/report/lost" class="hero-cta-block" style="background:var(--accent-orange);" data-magnetic>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="tag tag-obsidian">CASE // LOST</span>
+          <i data-lucide="arrow-up-right" style="width:20px;height:20px;" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div class="font-display" style="font-size:1.3rem;font-weight:700;">Report Lost Item</div>
+          <div style="font-size:0.84rem;font-weight:600;">File a dossier &amp; auto-scan matches</div>
+        </div>
+      </a>
+
+      <a href="/report/found" class="hero-cta-block" style="background:var(--accent-lime);" data-magnetic>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="tag tag-obsidian">AI SCAN // FOUND</span>
+          <i data-lucide="scan-line" style="width:20px;height:20px;" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div class="font-display" style="font-size:1.3rem;font-weight:700;">Report Found Item</div>
+          <div style="font-size:0.84rem;font-weight:600;">Snap photo &amp; extract attributes</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <div class="nb-card interactive" style="position:relative;padding:28px;" data-anim="hero" data-float>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <span class="micro-label">EVIDENCE DOSSIER // PREVIEW</span>
+      <span class="tag tag-orange">VERIFIED MATCH</span>
+    </div>
+
+    <div style="background:var(--bg-sand);border:var(--border-thin);border-radius:3px;padding:28px;display:grid;place-items:center;">
+      <svg viewBox="0 0 260 180" width="100%" height="180" role="img" aria-label="Animated magnifying glass scanning lost and found evidence dossier">
+        <rect x="28" y="18" width="144" height="144" rx="4" fill="#FFFFFF" stroke="#141414" stroke-width="3"/>
+        <rect x="44" y="34" width="58" height="12" fill="#FF5836" stroke="#141414" stroke-width="2"/>
+        <line x1="44" y1="66" x2="152" y2="66" stroke="#141414" stroke-width="3"/>
+        <line x1="44" y1="86" x2="138" y2="86" stroke="#141414" stroke-width="3"/>
+        <line x1="44" y1="106" x2="122" y2="106" stroke="#57534E" stroke-width="3"/>
+        <rect x="44" y="124" width="70" height="20" fill="#B8A8F8" stroke="#141414" stroke-width="2"/>
+        <g transform="translate(155, 86)">
+          <circle cx="0" cy="0" r="38" fill="#D6F840" fill-opacity="0.88" stroke="#141414" stroke-width="4"/>
+          <path d="M-12 0 L-3 10 L15 -10" fill="none" stroke="#141414" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="27" y1="27" x2="62" y2="62" stroke="#141414" stroke-width="8" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:12px;border-top:1.5px solid #141414;">
+      <span class="font-mono" style="font-size:0.76rem;font-weight:700;">4-STAGE RECOVERY PIPELINE</span>
+      <a href="/dashboard" class="btn btn-sm btn-obsidian">Open HQ &rarr;</a>
+    </div>
+  </div>
+</section>
+
+<!-- Full-width Ticker Marquee -->
+<div class="marquee-bar" aria-hidden="true">
+  <div class="marquee-track">
+    <span>01 // VISION AGENT — GEMINI IMAGE INTELLIGENCE</span>
+    <span>&bull;</span>
+    <span>02 // DETECTIVE AGENT — 40/35/15/10 WEIGHTED MATCHING</span>
+    <span>&bull;</span>
+    <span>03 // VERIFICATION AGENT — PRIVATE EVIDENCE AUDIT</span>
+    <span>&bull;</span>
+    <span>04 // RECOVERY AGENT — ATOMIC DUAL HANDOVER</span>
+    <span>&bull;</span>
+    <span>01 // VISION AGENT — GEMINI IMAGE INTELLIGENCE</span>
+    <span>&bull;</span>
+    <span>02 // DETECTIVE AGENT — 40/35/15/10 WEIGHTED MATCHING</span>
+    <span>&bull;</span>
+    <span>03 // VERIFICATION AGENT — PRIVATE EVIDENCE AUDIT</span>
+    <span>&bull;</span>
+    <span>04 // RECOVERY AGENT — ATOMIC DUAL HANDOVER</span>
+  </div>
+</div>
+
+<!-- How Lost & Found Collide (Matchboard Preview) -->
+<section style="margin-bottom:44px;" data-anim="reveal">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:18px;flex-wrap:wrap;">
+    <div>
+      <span class="micro-label">SIGNATURE ENGINE // THE MATCHBOARD</span>
+      <h2 class="page-title">How Lost &amp; Found Collide</h2>
+    </div>
+    <a href="/matches" class="btn btn-sm btn-lavender">Explore Matchboard &rarr;</a>
+  </div>
+
+  <div class="matchboard-grid">
+    <div class="nb-card interactive">
+      <span class="tag tag-orange">LOST REPORT</span>
+      <h3 class="font-display" style="margin:12px 0 6px;">Lost Item Dossier</h3>
+      <p style="margin:0;color:var(--ink-muted);font-size:0.92rem;">
+        Owner submits category, last-seen location, timestamp, description, optional photo, and confidential verification clues.
+      </p>
+    </div>
+
+    <div class="nb-card obsidian" style="text-align:center;">
+      <span class="micro-label" style="color:var(--accent-lime);">HEURISTIC MATCH SCORE</span>
+      <div class="score-circle" aria-label="Sample match score 94 percent">94%</div>
+      <div class="font-mono" style="font-size:0.72rem;color:#D4D4D4;">
+        40% DESC &bull; 35% VISUAL &bull; 15% LOC &bull; 10% TIME
+      </div>
+    </div>
+
+    <div class="nb-card interactive">
+      <span class="tag tag-lime">FOUND REPORT</span>
+      <h3 class="font-display" style="margin:12px 0 6px;">AI-Scanned Evidence</h3>
+      <p style="margin:0;color:var(--ink-muted);font-size:0.92rem;">
+        Finder snaps a photo. Gemini Vision extracts attributes safely without inventing hidden details, then Detective auto-matches.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Four AI Agents -->
+<section style="margin-bottom:44px;" data-anim="reveal">
+  <div style="margin-bottom:18px;">
+    <span class="micro-label">AUTONOMOUS COLLABORATION</span>
+    <h2 class="page-title">Meet the 4 Specialized Agents</h2>
+  </div>
+
+  <div class="grid-4">
+    <article class="nb-card interactive">
+      <span class="tag tag-orange">01 // VISION</span>
+      <h3 class="font-display" style="margin:12px 0 8px;">Vision Agent</h3>
+      <p style="margin:0;font-size:0.9rem;color:var(--ink-muted);">
+        Multimodal Gemini analysis extracts category, brand, color, material, and visible traits with SHA-256 caching and EXIF scrubbing.
+      </p>
+    </article>
+
+    <article class="nb-card lime interactive">
+      <span class="tag tag-obsidian">02 // DETECTIVE</span>
+      <h3 class="font-display" style="margin:12px 0 8px;">Detective Agent</h3>
+      <p style="margin:0;font-size:0.9rem;">
+        Shortlists opposite-type reports, computes normalized weighted similarity, explains matching &amp; missing evidence, and alerts both users.
+      </p>
+    </article>
+
+    <article class="nb-card lavender interactive">
+      <span class="tag tag-obsidian">03 // VERIFY</span>
+      <h3 class="font-display" style="margin:12px 0 8px;">Verification Agent</h3>
+      <p style="margin:0;font-size:0.9rem;">
+        Runs deterministic private ownership challenges locally without leaking answers and enforces mandatory finder approval.
+      </p>
+    </article>
+
+    <article class="nb-card obsidian interactive">
+      <span class="tag tag-lime">04 // RECOVERY</span>
+      <h3 class="font-display" style="margin:12px 0 8px;color:#fff;">Recovery Agent</h3>
+      <p style="margin:0;font-size:0.9rem;color:#D4D4D4;">
+        Locks matched items atomically in Firestore, coordinates safe campus pickup desks, and closes cases only after dual handover confirmation.
+      </p>
+    </article>
+  </div>
+</section>
+
+<!-- Bottom Orange CTA Banner -->
+<section class="nb-card orange" style="display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;" data-anim="reveal">
+  <div>
+    <span class="micro-label" style="color:#141414;">READY TO INVESTIGATE</span>
+    <h2 class="font-display" style="margin:4px 0 0;font-size:clamp(1.5rem,3vw,2.1rem);">Enter Investigation HQ</h2>
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;">
+    <a href="/dashboard" class="btn btn-obsidian" data-magnetic>Launch Command HQ &rarr;</a>
+    <a href="/auth" class="btn">Check Session Identity</a>
+  </div>
+</section>
+{% endblock %}

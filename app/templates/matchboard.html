@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}The Matchboard — FINDINGIT ai{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+  <div>
+    <span class="micro-label">SCREEN 06 // THE MATCHBOARD</span>
+    <h1 class="page-title">Side-by-Side Evidence Comparison</h1>
+  </div>
+  <div id="matchboard-header-tags" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+</div>
+
+<!-- Match selector strip when user has multiple matches -->
+<div id="match-selector-bar" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;"></div>
+
+<div id="matchboard-root">
+  <div class="skeleton" style="height:260px;"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.FindingApp.renderAuthWarningIfNeeded("global-auth-banner");
+  const requestedMatchId = {{ match_id | tojson }};
+  const esc = window.FindingApp.escapeHtml;
+
+  async function renderMatchDetail(matchId) {
+    const root = document.getElementById("matchboard-root");
+    const tagsEl = document.getElementById("matchboard-header-tags");
+    try {
+      const data = await window.FindingApp.apiFetch(`/api/matches/${encodeURIComponent(matchId)}`);
+      const m = data.match;
+      const lost = data.lost_report || {};
+      const found = data.found_report || {};
+      const bd = m.breakdown || {};
+
+      tagsEl.innerHTML = `
+        <span class="tag tag-lime">${esc(m.score)}% MATCH</span>
+        <span class="tag tag-lavender">${esc(m.score_tier)}</span>
+        <span class="tag">${esc(m.status)}</span>
+      `;
+
+      const actionHref = m.status === "recovery_in_progress" || m.status === "recovered"
+        ? `/recovery/${esc(m.match_id)}`
+        : `/verify/${esc(m.match_id)}`;
+      const actionLabel = m.status === "recovery_in_progress" || m.status === "recovered"
+        ? "Open Recovery Timeline →"
+        : (data.viewer_role === "finder" ? "Review Ownership Audit →" : "Start Ownership Verification →");
+
+      root.innerHTML = `
+        <div class="matchboard-grid" style="margin-bottom:20px;">
+          <!-- Left: Lost Evidence Card (Signal Orange) -->
+          <article class="nb-card orange" id="mb-lost-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <span class="tag tag-obsidian">LOST // ${esc(lost.case_ref || m.lost_case_ref)}</span>
+              <span class="font-mono" style="font-size:0.75rem;font-weight:700;">${esc(lost.event_date || "")}</span>
+            </div>
+            ${lost.has_image ? `<img id="mb-lost-img" alt="Lost item evidence" style="width:100%;height:190px;object-fit:cover;border:2px solid #141414;border-radius:3px;background:#EAE4D8;margin-bottom:12px;">` : `<div style="height:120px;border:1.5px dashed #141414;display:grid;place-items:center;margin-bottom:12px;background:rgba(255,255,255,0.45);font-family:var(--font-mono);font-size:0.78rem;">NO PHOTO ATTACHED</div>`}
+            <h2 class="font-display" style="margin:0 0 8px;font-size:1.3rem;">${esc(lost.item_name)}</h2>
+            <p style="font-size:0.88rem;margin:0 0 10px;">${esc(lost.description)}</p>
+            <div class="font-mono" style="font-size:0.74rem;display:grid;gap:4px;">
+              <div>CATEGORY: ${esc(lost.category)} &bull; BRAND: ${esc(lost.brand)}</div>
+              <div>COLOR: ${esc(lost.color)} &bull; LOC: ${esc(lost.location)}</div>
+            </div>
+          </article>
+
+          <!-- Center: Obsidian Weighted Detective Score Card -->
+          <article class="nb-card obsidian" id="mb-score-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="text-align:center;">
+              <span class="micro-label" style="color:var(--accent-lime);">DETECTIVE SIMILARITY</span>
+              <div class="score-circle" id="mb-score-val">0%</div>
+              <div class="font-mono" style="font-size:0.72rem;color:#A8A29E;margin-bottom:14px;">
+                Heuristic similarity score (not proof of ownership)
+              </div>
+            </div>
+
+            <div style="display:grid;gap:10px;margin-bottom:16px;font-family:var(--font-mono);font-size:0.74rem;">
+              <div>
+                <div style="display:flex;justify-content:space-between;"><span>DESCRIPTION (40%)</span><span>${bd.description ?? "N/A"}%</span></div>
+                <div class="weight-bar-track"><div class="weight-bar-fill" style="width:${bd.description || 0}%"></div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;"><span>VISUAL ATTR (35%)</span><span>${bd.visual ?? "N/A"}%</span></div>
+                <div class="weight-bar-track"><div class="weight-bar-fill" style="width:${bd.visual || 0}%;background:var(--accent-orange);"></div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;"><span>LOCATION (15%)</span><span>${bd.location ?? "N/A"}%</span></div>
+                <div class="weight-bar-track"><div class="weight-bar-fill" style="width:${bd.location || 0}%;background:var(--accent-lavender);"></div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;"><span>TIMESTAMP (10%)</span><span>${bd.timestamp ?? "N/A"}%</span></div>
+                <div class="weight-bar-track"><div class="weight-bar-fill" style="width:${bd.timestamp || 0}%"></div></div>
+              </div>
+            </div>
+
+            <a href="${actionHref}" class="btn btn-orange btn-block">${actionLabel}</a>
+          </article>
+
+          <!-- Right: Found Evidence Card (Acid Lime) -->
+          <article class="nb-card lime" id="mb-found-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <span class="tag tag-obsidian">FOUND // ${esc(found.case_ref || m.found_case_ref)}</span>
+              <span class="font-mono" style="font-size:0.75rem;font-weight:700;">${esc(found.event_date || "")}</span>
+            </div>
+            ${found.has_image ? `<img id="mb-found-img" alt="Found item evidence" style="width:100%;height:190px;object-fit:cover;border:2px solid #141414;border-radius:3px;background:#EAE4D8;margin-bottom:12px;">` : `<div style="height:120px;border:1.5px dashed #141414;display:grid;place-items:center;margin-bottom:12px;background:rgba(255,255,255,0.45);font-family:var(--font-mono);font-size:0.78rem;">NO PHOTO ATTACHED</div>`}
+            <h2 class="font-display" style="margin:0 0 8px;font-size:1.3rem;">${esc(found.item_name)}</h2>
+            <p style="font-size:0.88rem;margin:0 0 10px;">${esc(found.description)}</p>
+            <div class="font-mono" style="font-size:0.74rem;display:grid;gap:4px;">
+              <div>CATEGORY: ${esc(found.category)} &bull; BRAND: ${esc(found.brand)}</div>
+              <div>COLOR: ${esc(found.color)} &bull; LOC: ${esc(found.location)}</div>
+            </div>
+          </article>
+        </div>
+
+        <div class="grid-2">
+          <div class="nb-card">
+            <span class="micro-label">EVIDENCE BREAKDOWN</span>
+            <h3 class="font-display" style="margin:6px 0 12px;">Supporting, Contradictory &amp; Missing Signals</h3>
+            <div style="margin-bottom:10px;">
+              <strong class="font-mono" style="font-size:0.75rem;">MATCHING EVIDENCE:</strong>
+              <ul style="margin:6px 0;padding-left:18px;font-size:0.88rem;">
+                ${(m.matching_evidence || []).map((x) => `<li>${esc(x)}</li>`).join("") || "<li>None recorded</li>"}
+              </ul>
+            </div>
+            <div style="margin-bottom:10px;">
+              <strong class="font-mono" style="font-size:0.75rem;color:var(--accent-crimson);">CONTRADICTORY EVIDENCE:</strong>
+              <ul style="margin:6px 0;padding-left:18px;font-size:0.88rem;">
+                ${(m.contradictory_evidence || []).map((x) => `<li>${esc(x)}</li>`).join("") || "<li>No direct contradictions found.</li>"}
+              </ul>
+            </div>
+            <div>
+              <strong class="font-mono" style="font-size:0.75rem;color:var(--ink-muted);">MISSING INFORMATION:</strong>
+              <ul style="margin:6px 0;padding-left:18px;font-size:0.88rem;">
+                ${(m.missing_evidence || []).map((x) => `<li>${esc(x)}</li>`).join("") || "<li>Core attributes present.</li>"}
+              </ul>
+            </div>
+          </div>
+
+          <div class="nb-card lavender">
+            <span class="tag tag-obsidian">DETECTIVE EXPLANATION (${esc(m.analysis_mode)})</span>
+            <h3 class="font-display" style="margin:12px 0 8px;">Why These Reports Were Paired</h3>
+            <p style="margin:0 0 14px;font-size:0.94rem;">${esc(m.explanation)}</p>
+            <div class="nb-card" style="box-shadow:none;padding:12px;font-size:0.82rem;">
+              <strong>Ownership Notice:</strong> Heuristic match scores never establish ownership by themselves. Both deterministic verification and explicit finder approval are required before campus pickup.
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Animate score and opposing cards
+      const scoreEl = document.getElementById("mb-score-val");
+      if (scoreEl) {
+        if (!document.documentElement.classList.contains("reduce-motion") && window.gsap) {
+          const o = { v: 0 };
+          window.gsap.to(o, {
+            v: m.score,
+            duration: 0.9,
+            ease: "power2.out",
+            onUpdate: () => { scoreEl.textContent = Math.round(o.v) + "%"; },
+          });
+          window.gsap.from("#mb-lost-card", { x: -24, opacity: 0, duration: 0.45, clearProps: "transform,opacity" });
+          window.gsap.from("#mb-found-card", { x: 24, opacity: 0, duration: 0.45, clearProps: "transform,opacity" });
+        } else {
+          scoreEl.textContent = m.score + "%";
+        }
+      }
+
+      if (lost.has_image) window.FindingApp.loadAuthorizedImage(document.getElementById("mb-lost-img"), lost.report_id);
+      if (found.has_image) window.FindingApp.loadAuthorizedImage(document.getElementById("mb-found-img"), found.report_id);
+    } catch (err) {
+      root.innerHTML = `<div class="nb-card orange">${esc(err.message)}</div>`;
+    }
+  }
+
+  async function initMatchboard() {
+    const root = document.getElementById("matchboard-root");
+    const bar = document.getElementById("match-selector-bar");
+    try {
+      const data = await window.FindingApp.apiFetch("/api/matches");
+      const matches = data.matches || [];
+      if (!matches.length) {
+        root.innerHTML = `
+          <div class="nb-card">
+            <h2 class="font-display" style="margin-top:0;">No Potential Matches Yet</h2>
+            <p style="color:var(--ink-muted);">Once a lost report and an opposite found report share item traits, the Detective Agent automatically pairs them here.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <a href="/report/lost" class="btn btn-orange">Report Lost Item</a>
+              <a href="/report/found" class="btn btn-lime">Report Found Item</a>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      bar.innerHTML = matches.map((m) => `
+        <a href="/matches/${esc(m.match_id)}" class="btn btn-sm ${m.match_id === (requestedMatchId || matches[0].match_id) ? 'btn-obsidian' : ''}">
+          ${esc(m.score)}% &bull; ${esc(m.lost_case_ref)} &harr; ${esc(m.found_case_ref)}
+        </a>
+      `).join("");
+
+      const targetId = requestedMatchId || matches[0].match_id;
+      await renderMatchDetail(targetId);
+    } catch (err) {
+      root.innerHTML = `<div class="nb-card orange">${esc(err.message)}</div>`;
+    }
+  }
+
+  window.addEventListener("findingit:auth-ready", initMatchboard);
+  if (window.FindingAuth && window.FindingAuth.getCurrentUid()) initMatchboard();
+});
+</script>
+{% endblock %}

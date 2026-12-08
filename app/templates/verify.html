@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Ownership Verification — FINDINGIT ai{% endblock %}
+
+{% block content %}
+<div style="max-width:860px;margin:0 auto;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+    <div>
+      <span class="micro-label">SCREEN 07 // OWNERSHIP VERIFICATION</span>
+      <h1 class="page-title" id="verif-title">Ownership Audit</h1>
+    </div>
+    <div id="verif-badges" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+  </div>
+
+  <div class="nb-card obsidian" style="margin-bottom:18px;padding:14px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <span class="tag tag-lime">ZERO-LEAK AUDIT</span>
+    <span style="font-size:0.86rem;color:#E5E5E5;">
+      Verification answers are checked locally without exposing expected private evidence or transmitting secrets to external AI. Finder approval is mandatory before pickup.
+    </span>
+  </div>
+
+  <div id="verif-root">
+    <div class="skeleton" style="height:240px;"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.FindingApp.renderAuthWarningIfNeeded("global-auth-banner");
+  const matchId = {{ match_id | tojson }};
+  const esc = window.FindingApp.escapeHtml;
+
+  async function loadVerification() {
+    const root = document.getElementById("verif-root");
+    const badges = document.getElementById("verif-badges");
+    try {
+      const data = await window.FindingApp.apiFetch(`/api/verifications/${encodeURIComponent(matchId)}`);
+      const v = data.verification;
+      const m = data.match;
+      document.getElementById("verif-title").textContent = `${m.lost_case_ref} / ${m.found_case_ref} Audit`;
+
+      badges.innerHTML = `
+        <span class="tag tag-orange">ATTEMPT ${esc(v.attempts_used)}/${esc(v.max_attempts)}</span>
+        <span class="tag tag-lavender">${esc(v.status.replace(/_/g, " "))}</span>
+      `;
+
+      // Finder View (Approve / Reject Panel)
+      if (v.viewer_role === "finder") {
+        const answersHtml = (v.answers || []).map((a, i) => `
+          <div class="nb-card sand" style="box-shadow:none;padding:14px;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;gap:8px;">
+              <span class="micro-label">Q${i + 1}: ${esc(a.prompt)}</span>
+              <span class="tag ${a.outcome === 'matched' ? 'tag-lime' : a.outcome === 'ambiguous' ? 'tag-amber' : 'tag-crimson'}">${esc(a.outcome)}</span>
+            </div>
+            <div style="margin-top:8px;font-weight:600;">Claimant Answer: "${esc(a.answer)}"</div>
+          </div>
+        `).join("") || `<p style="color:var(--ink-muted);">The claimant has not submitted verification answers yet.</p>`;
+
+        const canDecide = v.status !== "approved" && v.status !== "rejected";
+        root.innerHTML = `
+          <div class="nb-card">
+            <span class="tag tag-obsidian">FINDER REVIEW PORTAL</span>
+            <h2 class="font-display" style="margin:10px 0;">Claimant Submitted Responses</h2>
+            ${answersHtml}
+            ${canDecide ? `
+              <div class="field-group" style="margin-top:14px;">
+                <label class="field-label" for="finder-note-input">Optional Note for Claimant</label>
+                <input class="field-input" id="finder-note-input" placeholder="e.g., Matches the sticker detail I noted!">
+              </div>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                <button type="button" id="finder-approve-btn" class="btn btn-lime">Approve Claim &amp; Start Recovery &rarr;</button>
+                <button type="button" id="finder-reject-btn" class="btn btn-danger">Reject Claim</button>
+              </div>
+            ` : `
+              <div class="nb-card ${v.status === 'approved' ? 'lime' : 'orange'}" style="box-shadow:none;margin-top:12px;">
+                <strong>Decision Recorded:</strong> ${esc(v.status.toUpperCase())}
+                ${v.status === 'approved' ? `<div style="margin-top:10px;"><a href="/recovery/${esc(matchId)}" class="btn btn-sm btn-obsidian">Go to Recovery Tracking &rarr;</a></div>` : ""}
+              </div>
+            `}
+          </div>
+        `;
+
+        if (canDecide) {
+          document.getElementById("finder-approve-btn").addEventListener("click", () => sendFinderDecision("approve"));
+          document.getElementById("finder-reject-btn").addEventListener("click", () => sendFinderDecision("reject"));
+        }
+        return;
+      }
+
+      // Claimant View (Single-question progressive challenge)
+      if (v.status === "approved") {
+        root.innerHTML = `
+          <div class="nb-card lime">
+            <span class="tag tag-obsidian">FINDER APPROVED</span>
+            <h2 class="font-display" style="margin:10px 0 6px;">Ownership Verified &amp; Approved!</h2>
+            <p style="margin:0 0 14px;">The finder approved your claim. Proceed to coordinate safe public campus pickup.</p>
+            <a href="/recovery/${esc(matchId)}" class="btn btn-obsidian">Proceed to Recovery Tracking &rarr;</a>
+          </div>
+        `;
+        return;
+      }
+
+      if (v.status === "rejected") {
+        root.innerHTML = `
+          <div class="nb-card orange">
+            <h2 class="font-display" style="margin-top:0;">Claim Not Approved</h2>
+            <p>The finder could not confirm ownership for this match.</p>
+            <a href="/matches" class="btn">Back to Matchboard</a>
+          </div>
+        `;
+        return;
+      }
+
+      if (v.status === "passed_pending_finder_approval" || v.status === "finder_review") {
+        root.innerHTML = `
+          <div class="nb-card lavender">
+            <span class="tag tag-obsidian">AWAITING FINDER APPROVAL</span>
+            <h2 class="font-display" style="margin:10px 0 6px;">Audit Submitted for Finder Review</h2>
+            <p style="margin:0 0 14px;">Your responses have been recorded (${esc(v.attempts_used)}/${esc(v.max_attempts)} attempts). You will be notified as soon as the finder approves.</p>
+            <a href="/matches/${esc(matchId)}" class="btn btn-sm">Back to Matchboard</a>
+          </div>
+        `;
+        return;
+      }
+
+      if (v.status === "failed") {
+        root.innerHTML = `
+          <div class="nb-card">
+            <span class="tag tag-crimson">VERIFICATION UNSUCCESSFUL</span>
+            <h2 class="font-display" style="margin:10px 0 6px;">Answers Did Not Match Private Evidence</h2>
+            <p style="color:var(--ink-muted);">You reached the automatic challenge limit. If you still believe this item is yours, you can request manual review by the finder.</p>
+            <button type="button" id="escalate-review-btn" class="btn btn-lime">Submit for Finder Review</button>
+          </div>
+        `;
+        document.getElementById("escalate-review-btn").addEventListener("click", escalateReview);
+        return;
+      }
+
+      const q = (v.questions || [])[v.current_index || 0] || { prompt: "Describe an identifying detail." };
+      const pct = Math.round(((v.current_index + 1) / Math.max(1, v.questions.length)) * 100);
+
+      root.innerHTML = `
+        <div class="nb-card" style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span class="micro-label">QUESTION ${v.current_index + 1} OF ${v.questions.length}</span>
+            <span class="font-mono" style="font-size:0.75rem;">${pct}%</span>
+          </div>
+          <div style="height:8px;background:var(--bg-sand);border:1px solid #141414;margin-bottom:18px;">
+            <div style="height:100%;width:${pct}%;background:var(--accent-orange);"></div>
+          </div>
+
+          <h2 class="font-display" style="margin:0 0 16px;font-size:1.35rem;">${esc(q.prompt)}</h2>
+
+          <form id="verif-answer-form">
+            <div class="field-group">
+              <label class="field-label" for="verif-answer-input">Private Answer Input</label>
+              <input class="field-input" id="verif-answer-input" required maxlength="300" placeholder="Enter your private identifying answer...">
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <a href="/matches/${esc(matchId)}" class="btn btn-sm">Back</a>
+              <button type="submit" id="verif-submit-btn" class="btn btn-orange">Submit Answer &rarr;</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="nb-card sand" style="box-shadow:none;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <strong>Need manual inspection?</strong>
+            <div style="font-size:0.84rem;color:var(--ink-muted);">Send your verification directly to the finder for review.</div>
+          </div>
+          <button type="button" id="escalate-review-btn" class="btn btn-sm btn-lime">Submit for Finder Review</button>
+        </div>
+      `;
+
+      document.getElementById("verif-answer-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const input = document.getElementById("verif-answer-input");
+        const submitBtn = document.getElementById("verif-submit-btn");
+        submitBtn.disabled = true;
+        try {
+          await window.FindingApp.apiFetch(`/api/verifications/${encodeURIComponent(matchId)}/answer`, {
+            method: "POST",
+            body: JSON.stringify({ answer: input.value }),
+          });
+          await loadVerification();
+        } catch (err) {
+          window.FindingApp.showToast(err.message, "error");
+          submitBtn.disabled = false;
+        }
+      });
+
+      document.getElementById("escalate-review-btn").addEventListener("click", escalateReview);
+    } catch (err) {
+      root.innerHTML = `<div class="nb-card orange">${esc(err.message)}</div>`;
+    }
+  }
+
+  async function escalateReview() {
+    try {
+      await window.FindingApp.apiFetch(`/api/verifications/${encodeURIComponent(matchId)}/escalate`, { method: "POST" });
+      window.FindingApp.showToast("Submitted for manual finder review.", "success");
+      await loadVerification();
+    } catch (err) {
+      window.FindingApp.showToast(err.message, "error");
+    }
+  }
+
+  async function sendFinderDecision(decision) {
+    const noteEl = document.getElementById("finder-note-input");
+    try {
+      await window.FindingApp.apiFetch(`/api/verifications/${encodeURIComponent(matchId)}/decision`, {
+        method: "POST",
+        body: JSON.stringify({ decision, note: noteEl ? noteEl.value : "" }),
+      });
+      window.FindingApp.showToast(decision === "approve" ? "Claim approved! Recovery workflow started." : "Claim rejected.", "success");
+      await loadVerification();
+    } catch (err) {
+      window.FindingApp.showToast(err.message, "error");
+    }
+  }
+
+  window.addEventListener("findingit:auth-ready", loadVerification);
+  if (window.FindingAuth && window.FindingAuth.getCurrentUid()) loadVerification();
+});
+</script>
+{% endblock %}

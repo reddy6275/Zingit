@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FINDINGIT ai — Lost things. Found stories.{% endblock %}</title>
+  <meta name="description" content="FINDINGIT ai — Multi-agent AI Lost & Found Detective platform powered by Google Gemini, Firestore, and Firebase.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="top-nav">
+    <div class="nav-inner">
+      <a href="/" class="brand-lockup" aria-label="FINDINGIT ai Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <span>FINDINGIT</span>
+        <span class="brand-ai-pill">ai</span>
+      </a>
+
+      <nav id="primary-nav-links" class="nav-links" aria-label="Primary Navigation">
+        <a href="/dashboard" class="nav-link {% if active_nav == 'dashboard' %}active{% endif %}">Command HQ</a>
+        <a href="/report/lost" class="nav-link nav-orange {% if active_nav == 'report_lost' %}active{% endif %}">Report Lost</a>
+        <a href="/report/found" class="nav-link nav-orange {% if active_nav == 'report_found' %}active{% endif %}">Report Found</a>
+        <a href="/matches" class="nav-link nav-lime {% if active_nav == 'matches' %}active{% endif %}">The Matchboard</a>
+        <a href="/cases" class="nav-link {% if active_nav == 'cases' %}active{% endif %}">My Cases</a>
+        <a href="/agents" class="nav-link nav-lime {% if active_nav == 'agents' %}active{% endif %}">Intelligence Feed</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="/notifications" class="icon-btn" aria-label="Notifications" title="Signal Receiver (Notifications)">
+          <i data-lucide="bell" style="width:17px;height:17px;" aria-hidden="true"></i>
+          <span id="nav-notif-badge" class="notif-badge" aria-live="polite">0</span>
+        </a>
+
+        <button type="button" id="reduce-motion-btn" class="icon-btn" aria-pressed="false" title="Toggle Reduced Motion">
+          <i data-lucide="sparkles" style="width:15px;height:15px;" aria-hidden="true"></i>
+          <span class="hide-xs">Motion</span>
+        </button>
+
+        <a href="/auth" class="session-pill" title="Anonymous Session">
+          <i data-lucide="shield-check" style="width:15px;height:15px;" aria-hidden="true"></i>
+          <span id="session-uid-label">SESSION</span>
+        </a>
+
+        <button type="button" id="mobile-menu-btn" class="icon-btn mobile-menu-btn" aria-expanded="false" aria-controls="primary-nav-links" aria-label="Toggle Menu">
+          <i data-lucide="menu" style="width:18px;height:18px;" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-shell">
+    <div id="global-auth-banner"></div>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div style="max-width:1320px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+      <span><strong>FINDINGIT ai</strong> — Lost things. Found stories. (PS 01: The Lost &amp; Found Detective)</span>
+      <span>Powered by Google Gemini, Cloud Firestore, Firebase Auth &amp; Cloud Run</span>
+    </div>
+  </footer>
+
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+  <div id="cursor-follower" class="cursor-follower" aria-hidden="true"></div>
+
+  <script>
+    window.FIREBASE_CONFIG = {{ firebase_config | tojson }};
+  </script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/animations.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

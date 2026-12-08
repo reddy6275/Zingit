@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Report Lost Item — FINDINGIT ai{% endblock %}
+
+{% block content %}
+<div class="nb-card obsidian" style="padding:12px 18px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+  <span class="font-mono" style="color:var(--accent-lime);font-size:0.8rem;font-weight:700;">
+    01 // NEW MISSING ITEM FILING — DETECTIVE AUTO-SCAN ENABLED
+  </span>
+  <span class="tag tag-orange" id="lost-draft-ref">CASE #FI-LST-DRAFT</span>
+</div>
+
+<form id="report-lost-form" class="nb-card" novalidate>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;border-bottom:var(--border-thin);padding-bottom:16px;margin-bottom:22px;">
+    <div>
+      <span class="micro-label">SCREEN 04 // LOST REPORT</span>
+      <h1 class="page-title">Digital Investigation Dossier</h1>
+    </div>
+    <span class="tag tag-sand" id="lost-case-badge">AUTO CASE ID ON SUBMIT</span>
+  </div>
+
+  <div class="split-dossier">
+    <!-- Left Column: Optional Photo + Privacy Shield -->
+    <div>
+      <div class="nb-card sand" style="box-shadow:none;margin-bottom:16px;">
+        <div class="micro-label" style="margin-bottom:10px;">OPTIONAL ITEM PHOTOGRAPH</div>
+        <label for="lost-image-input" style="display:block;border:2px dashed #141414;background:#fff;padding:24px 14px;text-align:center;cursor:pointer;border-radius:3px;">
+          <img id="lost-image-preview" alt="Lost item preview" style="display:none;max-width:100%;max-height:190px;margin:0 auto 10px;border:1.5px solid #141414;">
+          <div id="lost-image-placeholder">
+            <i data-lucide="image-plus" style="width:28px;height:28px;" aria-hidden="true"></i>
+            <div class="font-display" style="font-weight:700;margin-top:6px;">Select or Drop Photo</div>
+            <div style="font-size:0.78rem;color:var(--ink-muted);">JPEG, PNG or WebP &bull; EXIF auto-scrubbed</div>
+          </div>
+          <input id="lost-image-input" name="image" type="file" accept="image/jpeg,image/png,image/webp" style="sr-only;position:absolute;width:1px;height:1px;opacity:0;">
+        </label>
+      </div>
+
+      <div class="nb-card obsidian" style="box-shadow:none;">
+        <span class="tag tag-lime">PRIVACY SHIELD ACTIVE</span>
+        <p style="font-size:0.84rem;color:#D4D4D4;margin:10px 0 0;">
+          Your private ownership evidence is isolated in a separate Firestore document and is <strong>never exposed</strong> in match summaries, public APIs, or unpaid Gemini calls.
+        </p>
+      </div>
+    </div>
+
+    <!-- Right Column: Item Details, Time & Location, Private Evidence -->
+    <div>
+      <div class="micro-label" style="margin-bottom:12px;">01 // ESSENTIAL ITEM DETAILS</div>
+
+      <div class="field-group">
+        <label class="field-label" for="lost-item-name">Item Name *</label>
+        <input class="field-input" id="lost-item-name" name="item_name" required minlength="2" maxlength="120" placeholder="e.g., Apple MacBook Pro 14&quot; Space Gray">
+      </div>
+
+      <div class="grid-3">
+        <div class="field-group">
+          <label class="field-label" for="lost-category">Category *</label>
+          <select class="field-select" id="lost-category" name="category" required>
+            {% for cat in categories %}
+            <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="lost-brand">Brand</label>
+          <input class="field-input" id="lost-brand" name="brand" maxlength="80" placeholder="e.g., Apple / Sony / Unknown">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="lost-color">Primary Colour</label>
+          <input class="field-input" id="lost-color" name="color" maxlength="60" placeholder="e.g., Silver / Matte Black">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="lost-description">Detailed Description *</label>
+        <textarea class="field-textarea" id="lost-description" name="description" required minlength="8" maxlength="1500" placeholder="Describe visible features, sleeve/case, size, scratches, or where it was kept..."></textarea>
+      </div>
+
+      <div class="micro-label" style="margin:18px 0 12px;">02 // TIME &amp; LAST KNOWN LOCATION</div>
+
+      <div class="grid-3">
+        <div class="field-group">
+          <label class="field-label" for="lost-date">Date Lost *</label>
+          <input class="field-input" id="lost-date" name="event_date" type="date" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="lost-time">Approx Time Lost</label>
+          <input class="field-input" id="lost-time" name="event_time" type="time">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="lost-location">Last Known Location *</label>
+          <input class="field-input" id="lost-location" name="location" required minlength="2" maxlength="160" placeholder="e.g., Main Library 3rd Floor Quiet Zone">
+        </div>
+      </div>
+
+      <!-- Private Ownership Box (Matches Stitch Screen 4) -->
+      <div class="nb-card sand" style="box-shadow:none;margin:14px 0 20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span class="micro-label">03 // PRIVATE OWNERSHIP-IDENTIFYING EVIDENCE</span>
+          <span class="tag tag-amber">PRIVATE</span>
+        </div>
+        <div class="field-group" style="margin-bottom:0;">
+          <label class="field-label" for="lost-private">Secret Detail Only You Know (Stickers, Inside Items, Lockscreen, Engraving)</label>
+          <input class="field-input" style="background:#fff;" id="lost-private" name="private_details" maxlength="800" placeholder="e.g., Blue hackathon sticker under hinge, spare USB-C dongle in pouch">
+        </div>
+      </div>
+
+      <div id="lost-form-feedback" style="margin-bottom:14px;"></div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span class="font-mono" style="font-size:0.75rem;color:var(--ink-muted);">Detective Agent runs automatically on submit.</span>
+        <button type="submit" id="lost-submit-btn" class="btn btn-orange">Submit Lost Dossier &rarr;</button>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.FindingApp.renderAuthWarningIfNeeded("global-auth-banner");
+  const dateInput = document.getElementById("lost-date");
+  if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+
+  const fileInput = document.getElementById("lost-image-input");
+  const preview = document.getElementById("lost-image-preview");
+  const placeholder = document.getElementById("lost-image-placeholder");
+
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files && fileInput.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      preview.src = e.target.result;
+      preview.style.display = "block";
+      placeholder.style.display = "none";
+    };
+    reader.readAsDataURL(f);
+  });
+
+  const form = document.getElementById("report-lost-form");
+  const btn = document.getElementById("lost-submit-btn");
+  const fb = document.getElementById("lost-form-feedback");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    fb.innerHTML = "";
+    if (!form.reportValidity()) return;
+
+    btn.disabled = true;
+    const orig = btn.textContent;
+    btn.textContent = "Filing Dossier & Running Detective...";
+
+    try {
+      const fd = new FormData(form);
+      fd.append("report_type", "lost");
+      const data = await window.FindingApp.apiFetch("/api/reports", { method: "POST", body: fd });
+      const rep = data.report;
+      document.getElementById("lost-draft-ref").textContent = "CASE #" + rep.case_ref;
+      window.FindingApp.showToast(`Lost report ${rep.case_ref} saved!`, "success");
+
+      let matchAction = `<a href="/cases" class="btn btn-sm btn-obsidian">View My Cases</a>`;
+      if (data.matches_found > 0 && data.matches && data.matches[0]) {
+        matchAction = `<a href="/matches/${window.FindingApp.escapeHtml(data.matches[0].match_id)}" class="btn btn-sm btn-lime">Inspect ${data.matches_found} Potential Match(es) &rarr;</a>`;
+      }
+      fb.innerHTML = `
+        <div class="nb-card lime" style="box-shadow:none;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <strong>Dossier Filed (${window.FindingApp.escapeHtml(rep.case_ref)})</strong> &mdash;
+            ${data.matches_found > 0 ? `Detective Agent identified ${data.matches_found} potential match(es)!` : "Saved to Firestore. You will be notified when a matching found item arrives."}
+          </div>
+          ${matchAction}
+        </div>
+      `;
+    } catch (err) {
+      fb.innerHTML = `<div class="nb-card orange" style="box-shadow:none;">${window.FindingApp.escapeHtml(err.message)}</div>`;
+      window.FindingApp.showToast(err.message, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  });
+});
+</script>
+{% endblock %}

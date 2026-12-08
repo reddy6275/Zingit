@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Signals — Notifications — FINDINGIT ai{% endblock %}
+
+{% block content %}
+<div style="max-width:860px;margin:0 auto;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+    <div>
+      <span class="micro-label">SCREEN 10 // SIGNAL RECEIVER</span>
+      <h1 class="page-title">Signal Receiver</h1>
+    </div>
+    <button type="button" id="mark-all-read-btn" class="btn btn-sm">Mark All Read</button>
+  </div>
+
+  <div id="notifications-list" style="display:flex;flex-direction:column;gap:12px;">
+    <div class="skeleton" style="height:82px;"></div>
+    <div class="skeleton" style="height:82px;"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.FindingApp.renderAuthWarningIfNeeded("global-auth-banner");
+  const esc = window.FindingApp.escapeHtml;
+
+  async function loadNotifications() {
+    const list = document.getElementById("notifications-list");
+    try {
+      const data = await window.FindingApp.apiFetch("/api/notifications");
+      const items = data.notifications || [];
+      if (!items.length) {
+        list.innerHTML = `
+          <div class="nb-card">
+            <h2 class="font-display" style="margin-top:0;">No Signals Yet</h2>
+            <p style="color:var(--ink-muted);margin-bottom:0;">Notifications appear automatically when matches are found, verifications complete, or pickup updates arrive.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = items.map((n) => {
+        const badgeClass = n.type === "new_match" ? "tag-lime"
+          : n.type === "finder_approval_required" || n.type === "handover_waiting" ? "tag-orange"
+          : n.type === "case_closed" ? "tag-obsidian"
+          : "tag-lavender";
+        return `
+          <article class="nb-card interactive" style="opacity:${n.read ? '0.78' : '1'};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="tag ${badgeClass}">${esc(n.type.replace(/_/g, " "))}</span>
+                ${!n.read ? `<span class="tag tag-orange">UNREAD</span>` : `<span class="font-mono" style="font-size:0.7rem;color:var(--ink-muted);">READ</span>`}
+              </div>
+              <span class="font-mono" style="font-size:0.74rem;color:var(--ink-muted);">${esc((n.created_at || "").slice(0, 19).replace("T", " "))}</span>
+            </div>
+            <h2 class="font-display" style="margin:0 0 4px;font-size:1.1rem;">${esc(n.title)}</h2>
+            <p style="margin:0 0 12px;font-size:0.9rem;color:var(--ink-muted);">${esc(n.message)}</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a href="${esc(n.link || '/dashboard')}" class="btn btn-sm btn-obsidian open-notif-link" data-id="${esc(n.notification_id)}">Open Case &rarr;</a>
+              ${!n.read ? `<button type="button" class="btn btn-sm mark-one-read" data-id="${esc(n.notification_id)}">Mark Read</button>` : ""}
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      list.querySelectorAll(".mark-one-read").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await window.FindingApp.apiFetch(`/api/notifications/${encodeURIComponent(btn.dataset.id)}/read`, { method: "POST" });
+          window.FindingApp.refreshUnreadBadge();
+          loadNotifications();
+        });
+      });
+
+      list.querySelectorAll(".open-notif-link").forEach((link) => {
+        link.addEventListener("click", () => {
+          window.FindingApp.apiFetch(`/api/notifications/${encodeURIComponent(link.dataset.id)}/read`, { method: "POST" }).catch(() => {});
+        });
+      });
+    } catch (err) {
+      list.innerHTML = `<div class="nb-card orange">${esc(err.message)}</div>`;
+    }
+  }
+
+  document.getElementById("mark-all-read-btn").addEventListener("click", async () => {
+    try {
+      await window.FindingApp.apiFetch("/api/notifications/read-all", { method: "POST" });
+      window.FindingApp.refreshUnreadBadge();
+      window.FindingApp.showToast("All notifications marked read.", "success");
+      loadNotifications();
+    } catch (err) {
+      window.FindingApp.showToast(err.message, "error");
+    }
+  });
+
+  window.addEventListener("findingit:auth-ready", loadNotifications);
+  if (window.FindingAuth && window.FindingAuth.getCurrentUid()) loadNotifications();
+});
+</script>
+{% endblock %}

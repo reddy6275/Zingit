@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}My Cases — Digital Investigation Folders — FINDINGIT ai{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:20px;">
+  <div>
+    <span class="micro-label">SCREEN 08 // MY CASES</span>
+    <h1 class="page-title">Digital Investigation Folders</h1>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="/report/lost" class="btn btn-sm btn-orange">+ Lost Report</a>
+    <a href="/report/found" class="btn btn-sm btn-lime">+ Found Report</a>
+  </div>
+</div>
+
+<!-- Filter & Search Strip -->
+<div class="nb-card" style="padding:14px 18px;margin-bottom:20px;">
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+    <input id="cases-search" class="field-input" style="flex:1;min-width:200px;" placeholder="Search by case ID, item, brand, or location...">
+    <select id="cases-type-filter" class="field-select" style="width:auto;min-width:130px;">
+      <option value="all">All Types</option>
+      <option value="lost">Lost</option>
+      <option value="found">Found</option>
+    </select>
+    <select id="cases-cat-filter" class="field-select" style="width:auto;min-width:150px;">
+      <option value="all">All Categories</option>
+      {% for cat in categories %}
+      <option value="{{ cat }}">{{ cat }}</option>
+      {% endfor %}
+    </select>
+    <select id="cases-status-filter" class="field-select" style="width:auto;min-width:150px;">
+      <option value="all">All Statuses</option>
+      <option value="open">Open</option>
+      <option value="matched">Matched</option>
+      <option value="recovery_in_progress">Recovery Active</option>
+      <option value="recovered">Recovered</option>
+      <option value="closed">Closed</option>
+    </select>
+  </div>
+</div>
+
+<div id="cases-grid" class="grid-2">
+  <div class="skeleton" style="height:170px;"></div>
+  <div class="skeleton" style="height:170px;"></div>
+</div>
+
+<!-- Edit Report Modal -->
+<div id="edit-case-modal" style="display:none;position:fixed;inset:0;background:rgba(20,20,20,0.65);z-index:500;padding:24px;overflow-y:auto;">
+  <div class="nb-card" style="max-width:560px;margin:40px auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h2 class="font-display" style="margin:0;">Edit Case Report</h2>
+      <button type="button" id="close-edit-modal" class="btn btn-sm">Close</button>
+    </div>
+    <form id="edit-case-form">
+      <input type="hidden" id="edit-report-id">
+      <div class="field-group">
+        <label class="field-label" for="edit-item-name">Item Name</label>
+        <input class="field-input" id="edit-item-name" required>
+      </div>
+      <div class="grid-2">
+        <div class="field-group">
+          <label class="field-label" for="edit-brand">Brand</label>
+          <input class="field-input" id="edit-brand">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="edit-color">Color</label>
+          <input class="field-input" id="edit-color">
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="edit-location">Location</label>
+        <input class="field-input" id="edit-location" required>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="edit-description">Description</label>
+        <textarea class="field-textarea" id="edit-description" required></textarea>
+      </div>
+      <button type="submit" class="btn btn-orange btn-block">Save Changes &amp; Re-run Matching</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.FindingApp.renderAuthWarningIfNeeded("global-auth-banner");
+  const esc = window.FindingApp.escapeHtml;
+  let allReports = [];
+  let allMatches = [];
+
+  async function loadCases() {
+    const grid = document.getElementById("cases-grid");
+    try {
+      const q = encodeURIComponent(document.getElementById("cases-search").value.trim());
+      const type = encodeURIComponent(document.getElementById("cases-type-filter").value);
+      const cat = encodeURIComponent(document.getElementById("cases-cat-filter").value);
+      const st = encodeURIComponent(document.getElementById("cases-status-filter").value);
+
+      const [repData, matchData] = await Promise.all([
+        window.FindingApp.apiFetch(`/api/reports?q=${q}&type=${type}&category=${cat}&status=${st}`),
+        window.FindingApp.apiFetch("/api/matches"),
+      ]);
+      allReports = repData.reports || [];
+      allMatches = matchData.matches || [];
+
+      if (!allReports.length) {
+        grid.innerHTML = `
+          <div class="nb-card" style="grid-column:1 / -1;">
+            <h2 class="font-display" style="margin-top:0;">No Investigation Folders Found</h2>
+            <p style="color:var(--ink-muted);">Try clearing your filters or file a new Lost/Found report.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = allReports.map((r) => {
+        const relMatch = allMatches.find((m) => m.lost_report_id === r.report_id || m.found_report_id === r.report_id);
+        const stripClass = r.status === "recovered" ? "tag-lime" : r.report_type === "lost" ? "tag-orange" : "tag-lavender";
+        const canModify = r.status !== "recovered" && r.status !== "closed";
+        return `
+          <article class="nb-card interactive">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+              <span class="tag ${stripClass}">${esc(r.report_type)} // ${esc(r.case_ref)}</span>
+              <span class="tag">${esc(r.status.replace(/_/g, " "))}</span>
+            </div>
+
+            <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">
+              ${r.has_image
+                ? `<img data-auth-img="${esc(r.report_id)}" alt="${esc(r.item_name)}" style="width:82px;height:82px;object-fit:cover;border:1.5px solid #141414;border-radius:3px;background:#EAE4D8;flex-shrink:0;">`
+                : `<div style="width:82px;height:82px;border:1.5px dashed #141414;display:grid;place-items:center;background:#EAE4D8;font-family:var(--font-mono);font-size:0.65rem;flex-shrink:0;">NO IMG</div>`
+              }
+              <div style="min-width:0;">
+                <h2 class="font-display" style="margin:0 0 4px;font-size:1.15rem;">${esc(r.item_name)}</h2>
+                <div class="font-mono" style="font-size:0.74rem;color:var(--ink-muted);margin-bottom:6px;">
+                  ${esc(r.category)} &bull; ${esc(r.location)} &bull; ${esc(r.event_date)}
+                </div>
+                <p style="margin:0;font-size:0.86rem;color:var(--ink-muted);">${esc((r.description || "").slice(0, 110))}${(r.description || "").length > 110 ? "..." : ""}</p>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${relMatch ? `<a href="/matches/${esc(relMatch.match_id)}" class="btn btn-sm btn-orange" style="flex:1;">View Match (${esc(relMatch.score)}%)</a>` : ""}
+              ${relMatch && (relMatch.status === "recovery_in_progress" || relMatch.status === "recovered")
+                ? `<a href="/recovery/${esc(relMatch.match_id)}" class="btn btn-sm btn-lime" style="flex:1;">Track Recovery</a>`
+                : ""}
+              ${canModify ? `<button type="button" class="btn btn-sm edit-case-btn" data-id="${esc(r.report_id)}">Edit</button>` : ""}
+              ${canModify ? `<button type="button" class="btn btn-sm btn-obsidian close-case-btn" data-id="${esc(r.report_id)}">Close</button>` : ""}
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("img[data-auth-img]").forEach((img) => {
+        window.FindingApp.loadAuthorizedImage(img, img.dataset.authImg);
+      });
+
+      grid.querySelectorAll(".edit-case-btn").forEach((btn) => {
+        btn.addEventListener("click", () => openEditModal(btn.dataset.id));
+      });
+      grid.querySelectorAll(".close-case-btn").forEach((btn) => {
+        btn.addEventListener("click", () => closeReport(btn.dataset.id));
+      });
+    } catch (err) {
+      grid.innerHTML = `<div class="nb-card orange" style="grid-column:1/-1;">${esc(err.message)}</div>`;
+    }
+  }
+
+  function openEditModal(reportId) {
+    const rep = allReports.find((r) => r.report_id === reportId);
+    if (!rep) return;
+    document.getElementById("edit-report-id").value = rep.report_id;
+    document.getElementById("edit-item-name").value = rep.item_name || "";
+    document.getElementById("edit-brand").value = rep.brand || "";
+    document.getElementById("edit-color").value = rep.color || "";
+    document.getElementById("edit-location").value = rep.location || "";
+    document.getElementById("edit-description").value = rep.description || "";
+    document.getElementById("edit-case-modal").style.display = "block";
+  }
+
+  document.getElementById("close-edit-modal").addEventListener("click", () => {
+    document.getElementById("edit-case-modal").style.display = "none";
+  });
+
+  document.getElementById("edit-case-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = document.getElementById("edit-report-id").value;
+    try {
+      await window.FindingApp.apiFetch(`/api/reports/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          item_name: document.getElementById("edit-item-name").value,
+          brand: document.getElementById("edit-brand").value,
+          color: document.getElementById("edit-color").value,
+          location: document.getElementById("edit-location").value,
+          description: document.getElementById("edit-description").value,
+        }),
+      });
+      document.getElementById("edit-case-modal").style.display = "none";
+      window.FindingApp.showToast("Report updated & re-scanned.", "success");
+      loadCases();
+    } catch (err) {
+      window.FindingApp.showToast(err.message, "error");
+    }
+  });
+
+  async function closeReport(id) {
+    try {
+      await window.FindingApp.apiFetch(`/api/reports/${encodeURIComponent(id)}/close`, { method: "POST" });
+      window.FindingApp.showToast("Report closed.", "info");
+      loadCases();
+    } catch (err) {
+      window.FindingApp.showToast(err.message, "error");
+    }
+  }
+
+  ["cases-search", "cases-type-filter", "cases-cat-filter", "cases-status-filter"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", loadCases);
+    document.getElementById(id).addEventListener("change", loadCases);
+  });
+
+  window.addEventListener("findingit:auth-ready", loadCases);
+  if (window.FindingAuth && window.FindingAuth.getCurrentUid()) loadCases();
+});
+</script>
+{% endblock %}

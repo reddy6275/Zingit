@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+*service-account*.json
+*firebase-adminsdk*.json
+credentials.json
+*.pem
+*.key
+
+# Node / Playwright / OS
+node_modules/
+.DS_Store
+Thumbs.db
+test-results/
+playwright-report/
+scratch/

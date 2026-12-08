@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Intelligence Feed — FINDINGIT ai{% endblock %}
+{% block body_class %}theme-obsidian{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+  <div>
+    <span class="micro-label" style="color:var(--accent-lime);">SCREEN 09 // REAL AGENT TELEMETRY</span>
+    <h1 class="page-title" style="color:#fff;">Autonomous Agent Operations</h1>
+  </div>
+  <button type="button" id="refresh-feed-btn" class="btn btn-sm btn-lime">Refresh Stream</button>
+</div>
+
+<div id="agent-cards-grid" class="grid-4" style="margin-bottom:24px;">
+  <div class="skeleton" style="height:130px;background:#222;"></div>
+  <div class="skeleton" style="height:130px;background:#222;"></div>
+  <div class="skeleton" style="height:130px;background:#222;"></div>
+  <div class="skeleton" style="height:130px;background:#222;"></div>
+</div>
+
+<section class="nb-card dark-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+    <span class="micro-label" style="color:var(--accent-lime);">EXECUTION STREAM // SANITIZED EVENTS</span>
+    <span class="font-mono" style="font-size:0.74rem;color:#A8A29E;" id="feed-count-label">0 EVENTS</span>
+  </div>
+  <div id="agent-stream-list" style="display:flex;flex-direction:column;gap:10px;">
+    <div style="color:#A8A29E;font-family:var(--font-mono);">Loading execution events...</div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.FindingApp.renderAuthWarningIfNeeded("global-auth-banner");
+  const esc = window.FindingApp.escapeHtml;
+
+  async function loadFeed() {
+    try {
+      const data = await window.FindingApp.apiFetch("/api/agents/feed");
+      const agents = data.agents || [];
+      const logs = data.logs || [];
+
+      document.getElementById("agent-cards-grid").innerHTML = agents.map((a) => {
+        const tagClass = a.id === "vision" ? "tag-orange" : a.id === "detective" ? "tag-lime" : a.id === "verification" ? "tag-lavender" : "tag-obsidian";
+        return `
+          <article class="nb-card dark-panel">
+            <span class="tag ${tagClass}">${esc(a.code)}</span>
+            <h2 class="font-display" style="margin:10px 0 6px;font-size:1.15rem;color:#fff;">${esc(a.name)}</h2>
+            <p style="margin:0 0 12px;font-size:0.83rem;color:#A8A29E;">${esc(a.role)}</p>
+            <div class="font-mono" style="font-size:0.74rem;display:flex;justify-content:space-between;border-top:1px solid #333;padding-top:8px;">
+              <span style="color:var(--accent-lime);">OK: ${esc(a.success_count)}</span>
+              <span style="color:${a.failed_count > 0 ? '#F87171' : '#A8A29E'};">ERR: ${esc(a.failed_count)}</span>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      document.getElementById("feed-count-label").textContent = `${logs.length} EVENTS`;
+      const list = document.getElementById("agent-stream-list");
+      if (!logs.length) {
+        list.innerHTML = `<div style="color:#A8A29E;font-family:var(--font-mono);font-size:0.84rem;">No backend agent executions recorded yet.</div>`;
+        return;
+      }
+
+      list.innerHTML = logs.map((l) => {
+        const tagClass = l.agent_name === "vision" ? "tag-orange" : l.agent_name === "detective" ? "tag-lime" : l.agent_name === "verification" ? "tag-lavender" : "tag-obsidian";
+        return `
+          <div class="log-row ${l.status === 'failed' ? 'failed' : ''}">
+            <div style="min-width:0;">
+              <span class="tag ${tagClass}">[${esc(l.agent_name)}]</span>
+              <span style="color:#A8A29E;margin:0 8px;">${esc((l.created_at || "").slice(0, 19).replace("T", " "))}</span>
+              <span style="color:#F4F0E8;">${esc(l.summary)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <span class="tag ${l.status === 'failed' ? 'tag-crimson' : 'tag-lime'}">${esc(l.status)}</span>
+              ${l.status === "failed" && l.retryable ? `<button type="button" class="btn btn-sm btn-orange retry-log-btn" data-id="${esc(l.log_id)}">Retry</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      list.querySelectorAll(".retry-log-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          try {
+            await window.FindingApp.apiFetch(`/api/agents/retry/${encodeURIComponent(btn.dataset.id)}`, { method: "POST" });
+            window.FindingApp.showToast("Retry executed!", "success");
+            loadFeed();
+          } catch (err) {
+            window.FindingApp.showToast(err.message, "error");
+            btn.disabled = false;
+          }
+        });
+      });
+    } catch (err) {
+      document.getElementById("agent-stream-list").innerHTML = `<div style="color:#F87171;">${esc(err.message)}</div>`;
+    }
+  }
+
+  document.getElementById("refresh-feed-btn").addEventListener("click", loadFeed);
+  window.addEventListener("findingit:auth-ready", loadFeed);
+  if (window.FindingAuth && window.FindingAuth.getCurrentUid()) loadFeed();
+});
+</script>
+{% endblock %}

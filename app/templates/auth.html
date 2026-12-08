@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Session Identity — FINDINGIT ai{% endblock %}
+
+{% block content %}
+<section style="max-width:760px;margin:16px auto;">
+  <span class="micro-label">SCREEN 02 // ANONYMOUS AUTHENTICATION</span>
+  <h1 class="page-title" style="margin-bottom:20px;">Anonymous Investigator Session</h1>
+
+  <div class="nb-card" style="margin-bottom:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+      <span class="tag tag-lavender">FIREBASE ANONYMOUS AUTH</span>
+      <span id="auth-status-tag" class="tag">CHECKING SESSION...</span>
+    </div>
+
+    <p style="margin-top:0;">
+      Enter <strong>FINDINGIT ai</strong> immediately without compulsory registration or OTP friction.
+      Your browser receives a cryptographically signed Firebase Anonymous ID token verified server-side on every request.
+    </p>
+
+    <div class="nb-card sand" style="box-shadow:none;margin:16px 0;">
+      <div class="micro-label">ACTIVE INVESTIGATOR ID</div>
+      <div id="auth-uid-display" class="font-mono" style="font-size:1.05rem;font-weight:700;margin-top:4px;word-break:break-all;">
+        Initializing...
+      </div>
+      <p style="margin:10px 0 0;font-size:0.86rem;color:var(--ink-muted);">
+        <strong>Important:</strong> Anonymous accounts are <strong>browser-specific</strong>. Clearing browser storage or switching devices creates a new identity, so keep the same browser to track open cases and complete handovers.
+      </p>
+    </div>
+
+    <div id="auth-error-box" style="display:none;margin-bottom:14px;" class="nb-card orange"></div>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <a href="/dashboard" class="btn btn-orange">Enter Command HQ &rarr;</a>
+      <a href="/report/lost" class="btn">Report Lost Item</a>
+      <a href="/report/found" class="btn btn-lime">Report Found Item</a>
+      <button type="button" id="retry-auth-btn" class="btn btn-sm">Refresh / Re-authenticate</button>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const statusTag = document.getElementById("auth-status-tag");
+  const uidDisplay = document.getElementById("auth-uid-display");
+  const errBox = document.getElementById("auth-error-box");
+
+  async function renderState() {
+    const state = await window.FindingAuth.initFirebase();
+    if (!state.configured) {
+      statusTag.textContent = "NOT CONFIGURED";
+      statusTag.className = "tag tag-amber";
+      uidDisplay.textContent = "Firebase Web SDK keys are not configured in environment.";
+      errBox.style.display = "block";
+      errBox.textContent = "Set FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN, FIREBASE_PROJECT_ID, and FIREBASE_APP_ID to enable live Anonymous Authentication.";
+      return;
+    }
+    if (state.user) {
+      statusTag.textContent = "AUTHENTICATED";
+      statusTag.className = "tag tag-lime";
+      uidDisplay.textContent = state.user.uid;
+      errBox.style.display = "none";
+    } else {
+      statusTag.textContent = "AUTH ERROR";
+      statusTag.className = "tag tag-crimson";
+      uidDisplay.textContent = "Not signed in";
+      errBox.style.display = "block";
+      errBox.textContent = state.error || "Unable to establish anonymous session.";
+    }
+  }
+
+  document.getElementById("retry-auth-btn").addEventListener("click", async () => {
+    await window.FindingAuth.signInAnonymouslyExplicit();
+    await renderState();
+  });
+
+  renderState();
+});
+</script>
+{% endblock %}

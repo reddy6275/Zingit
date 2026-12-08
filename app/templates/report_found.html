@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% block title %}Report Found Item — AI Evidence Scanner — FINDINGIT ai{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+  <div>
+    <span class="micro-label">SCREEN 05 // REPORT FOUND ITEM</span>
+    <h1 class="page-title">AI Evidence Scanner</h1>
+  </div>
+  <span class="tag {{ 'tag-lime' if gemini_configured else 'tag-amber' }}">
+    {{ 'GEMINI VISION READY' if gemini_configured else 'GEMINI KEY NOT SET (MANUAL FALLBACK READY)' }}
+  </span>
+</div>
+
+<form id="report-found-form" novalidate>
+  <!-- Top 2-Column Scanner & Extracted Attributes (Stitch Screen 5) -->
+  <div class="grid-2" style="margin-bottom:20px;">
+    <div class="scanner-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <span class="font-mono" style="font-size:0.74rem;color:var(--accent-lime);font-weight:700;">STEP 01 // UPLOAD &amp; SCAN EVIDENCE</span>
+        <span class="font-mono" style="font-size:0.72rem;color:#A8A29E;" id="scan-status-text">IDLE</span>
+      </div>
+
+      <div id="scanner-dropzone" class="scanner-viewport" tabindex="0" role="button" aria-label="Drop found item image or click to upload">
+        <span class="scan-bracket tl"></span>
+        <span class="scan-bracket tr"></span>
+        <span class="scan-bracket bl"></span>
+        <span class="scan-bracket br"></span>
+        <div class="scan-beam"></div>
+
+        <img id="found-image-preview" alt="Found item evidence preview" style="display:none;">
+        <div id="found-drop-placeholder" style="text-align:center;padding:20px;">
+          <i data-lucide="camera" style="width:32px;height:32px;color:var(--accent-lime);" aria-hidden="true"></i>
+          <div class="font-display" style="font-weight:700;margin-top:8px;">Drag &amp; Drop Photo or Tap Camera</div>
+          <div style="font-size:0.78rem;color:#A8A29E;margin-top:4px;">JPEG, PNG, WebP &bull; Max 5 MB &bull; EXIF Stripped</div>
+        </div>
+      </div>
+
+      <input id="found-image-input" name="image" type="file" accept="image/jpeg,image/png,image/webp" style="position:absolute;width:1px;height:1px;opacity:0;">
+      <input id="found-camera-input" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0;">
+
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+        <button type="button" id="choose-photo-btn" class="btn btn-sm">Upload Photo</button>
+        <button type="button" id="camera-photo-btn" class="btn btn-sm btn-lavender">Camera</button>
+        <button type="button" id="analyze-ai-btn" class="btn btn-sm btn-orange" style="margin-left:auto;" disabled>
+          Analyze with AI &rarr;
+        </button>
+      </div>
+      <div id="vision-error-banner" style="margin-top:10px;display:none;background:#3B0D0D;border:1.5px solid var(--accent-crimson);padding:10px;border-radius:3px;font-size:0.82rem;"></div>
+    </div>
+
+    <div class="nb-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <span class="micro-label">EXTRACTED VISUAL ATTRIBUTES</span>
+        <span class="tag tag-lime" id="ai-sync-badge">AWAITING SCAN</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="field-group">
+          <label class="field-label" for="found-category">Category *</label>
+          <select class="field-select" id="found-category" name="category" required>
+            {% for cat in categories %}
+            <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="found-brand">Brand</label>
+          <input class="field-input" id="found-brand" name="brand" value="unknown" maxlength="80">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="found-color">Colour</label>
+          <input class="field-input" id="found-color" name="color" value="unknown" maxlength="60">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="found-material">Material / Shape</label>
+          <input class="field-input" id="found-material" name="material" value="unknown" maxlength="60">
+        </div>
+      </div>
+
+      <input type="hidden" id="found-shape" name="shape" value="unknown">
+      <input type="hidden" id="found-ai-features" name="ai_features" value="">
+      <input type="hidden" id="found-ai-analyzed" name="ai_analyzed" value="false">
+
+      <div class="field-group" style="margin-bottom:0;">
+        <label class="field-label" for="found-description">Editable AI-Generated Description *</label>
+        <textarea class="field-textarea" id="found-description" name="description" required minlength="8" maxlength="1500" placeholder="Upload a photo and click 'Analyze with AI', or describe the found item manually..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2: Location, Timestamp & Private Distinguishing Details -->
+  <div class="nb-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:var(--border-thin);padding-bottom:12px;margin-bottom:16px;">
+      <span class="font-display" style="font-weight:700;font-size:1.15rem;">Step 02 // Location, Time &amp; Private Distinguishing Details</span>
+      <span class="micro-label">AUTO-MATCHES AGAINST LOST REPORTS</span>
+    </div>
+
+    <div class="grid-3">
+      <div class="field-group">
+        <label class="field-label" for="found-item-name">Item Name *</label>
+        <input class="field-input" id="found-item-name" name="item_name" required minlength="2" maxlength="120" placeholder="e.g., Silver Laptop / Wireless Earbuds Case">
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="found-date">Date Found *</label>
+        <input class="field-input" id="found-date" name="event_date" type="date" required>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="found-time">Time Found</label>
+        <input class="field-input" id="found-time" name="event_time" type="time">
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="found-location">Found Location *</label>
+      <input class="field-input" id="found-location" name="location" required minlength="2" maxlength="160" placeholder="e.g., Engineering Quad Bench near Atrium">
+    </div>
+
+    <div class="nb-card obsidian" style="box-shadow:none;margin:14px 0 18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span class="font-mono" style="color:var(--accent-lime);font-size:0.74rem;font-weight:700;">
+          PRIVATE DISTINGUISHING DETAILS (HIDDEN FROM CLAIMANTS)
+        </span>
+        <span class="tag tag-orange">USED BY VERIFICATION AGENT</span>
+      </div>
+      <input class="field-input" style="background:#242424;color:#fff;border-color:#444;" id="found-private" name="private_details" maxlength="800" placeholder="e.g., Green turtle sticker on bottom, student ID sleeve inside pocket (never shared publicly)">
+    </div>
+
+    <div id="found-submit-feedback" style="margin-bottom:14px;"></div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+      <span class="font-mono" style="font-size:0.75rem;color:var(--ink-muted);">Report saves even if Gemini AI is temporarily unavailable.</span>
+      <button type="submit" id="found-submit-btn" class="btn btn-orange">Submit Found Report &rarr;</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.FindingApp.renderAuthWarningIfNeeded("global-auth-banner");
+  const dateInput = document.getElementById("found-date");
+  if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+
+  const dropzone = document.getElementById("scanner-dropzone");
+  const fileInput = document.getElementById("found-image-input");
+  const cameraInput = document.getElementById("found-camera-input");
+  const preview = document.getElementById("found-image-preview");
+  const placeholder = document.getElementById("found-drop-placeholder");
+  const analyzeBtn = document.getElementById("analyze-ai-btn");
+  const scanStatus = document.getElementById("scan-status-text");
+  const aiBadge = document.getElementById("ai-sync-badge");
+  const errBanner = document.getElementById("vision-error-banner");
+
+  let selectedFile = null;
+
+  function setPreviewFile(file) {
+    if (!file) return;
+    selectedFile = file;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      preview.src = e.target.result;
+      preview.style.display = "block";
+      placeholder.style.display = "none";
+      analyzeBtn.disabled = false;
+      scanStatus.textContent = "IMAGE READY";
+      errBanner.style.display = "none";
+    };
+    reader.readAsDataURL(file);
+  }
+
+  document.getElementById("choose-photo-btn").addEventListener("click", () => fileInput.click());
+  document.getElementById("camera-photo-btn").addEventListener("click", () => cameraInput.click());
+  dropzone.addEventListener("click", () => fileInput.click());
+  dropzone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+  });
+
+  dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.style.borderColor = "#D6F840"; });
+  dropzone.addEventListener("dragleave", () => { dropzone.style.borderColor = "#444"; });
+  dropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropzone.style.borderColor = "#444";
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      // Sync into fileInput via DataTransfer if supported
+      try {
+        const dt = new DataTransfer();
+        dt.items.add(e.dataTransfer.files[0]);
+        fileInput.files = dt.files;
+      } catch (_e) {}
+      setPreviewFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  fileInput.addEventListener("change", () => setPreviewFile(fileInput.files[0]));
+  cameraInput.addEventListener("change", () => setPreviewFile(cameraInput.files[0]));
+
+  // Real Gemini Vision scan — scanner animates ONLY while real analysis is running
+  analyzeBtn.addEventListener("click", async () => {
+    if (!selectedFile) return;
+    errBanner.style.display = "none";
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = "Scanning with Gemini...";
+    scanStatus.textContent = "SCANNING...";
+    aiBadge.textContent = "PROCESSING";
+    dropzone.classList.add("scanning");
+
+    try {
+      const fd = new FormData();
+      fd.append("image", selectedFile);
+      const data = await window.FindingApp.apiFetch("/api/vision/analyze", { method: "POST", body: fd });
+      const attrs = data.attributes || {};
+
+      if (attrs.item_name && attrs.item_name !== "unknown") {
+        document.getElementById("found-item-name").value = attrs.item_name;
+      }
+      if (attrs.category) document.getElementById("found-category").value = attrs.category;
+      if (attrs.brand) document.getElementById("found-brand").value = attrs.brand;
+      if (attrs.color) document.getElementById("found-color").value = attrs.color;
+      if (attrs.material) document.getElementById("found-material").value = attrs.material;
+      if (attrs.shape) document.getElementById("found-shape").value = attrs.shape;
+      if (Array.isArray(attrs.visible_features)) {
+        document.getElementById("found-ai-features").value = attrs.visible_features.join(", ");
+      }
+      if (attrs.description) {
+        document.getElementById("found-description").value = attrs.description;
+      }
+
+      if (data.ok) {
+        document.getElementById("found-ai-analyzed").value = "true";
+        scanStatus.textContent = data.cached ? "CACHED SYNC" : "SCAN COMPLETE";
+        aiBadge.textContent = data.cached ? "CACHED AI" : "AI SYNCED";
+        aiBadge.className = "tag tag-lime";
+        window.FindingApp.showToast("Gemini Vision attributes extracted!", "success");
+      } else {
+        document.getElementById("found-ai-analyzed").value = "false";
+        scanStatus.textContent = "MANUAL MODE";
+        aiBadge.textContent = "AI UNAVAILABLE";
+        aiBadge.className = "tag tag-amber";
+        errBanner.style.display = "block";
+        errBanner.textContent = data.error || "AI scan unavailable; please enter details manually.";
+      }
+    } catch (err) {
+      scanStatus.textContent = "SCAN ERROR";
+      aiBadge.textContent = "RETRY / MANUAL";
+      aiBadge.className = "tag tag-crimson";
+      errBanner.style.display = "block";
+      errBanner.textContent = err.message + " You can retry or complete fields manually.";
+    } finally {
+      dropzone.classList.remove("scanning");
+      analyzeBtn.disabled = false;
+      analyzeBtn.textContent = "Analyze with AI →";
+    }
+  });
+
+  const form = document.getElementById("report-found-form");
+  const submitBtn = document.getElementById("found-submit-btn");
+  const submitFb = document.getElementById("found-submit-feedback");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    submitFb.innerHTML = "";
+    if (!form.reportValidity()) return;
+
+    submitBtn.disabled = true;
+    const orig = submitBtn.textContent;
+    submitBtn.textContent = "Submitting & Matching...";
+
+    try {
+      const fd = new FormData(form);
+      fd.append("report_type", "found");
+      if (selectedFile && (!fileInput.files || !fileInput.files.length)) {
+        fd.set("image", selectedFile);
+      }
+      const data = await window.FindingApp.apiFetch("/api/reports", { method: "POST", body: fd });
+      const rep = data.report;
+      window.FindingApp.showToast(`Found report ${rep.case_ref} saved!`, "success");
+      const matchBtn = data.matches_found > 0 && data.matches[0]
+        ? `<a href="/matches/${window.FindingApp.escapeHtml(data.matches[0].match_id)}" class="btn btn-sm btn-lime">View ${data.matches_found} Match(es) &rarr;</a>`
+        : `<a href="/cases" class="btn btn-sm btn-obsidian">My Cases</a>`;
+
+      submitFb.innerHTML = `
+        <div class="nb-card lime" style="box-shadow:none;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div><strong>Found Report ${window.FindingApp.escapeHtml(rep.case_ref)} Saved!</strong> ${data.matches_found > 0 ? `Detective matched ${data.matches_found} lost report(s).` : "Detective Agent will notify you when a matching lost report is filed."}</div>
+          ${matchBtn}
+        </div>
+      `;
+    } catch (err) {
+      submitFb.innerHTML = `<div class="nb-card orange" style="box-shadow:none;">${window.FindingApp.escapeHtml(err.message)}</div>`;
+      window.FindingApp.showToast(err.message, "error");
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = orig;
+    }
+  });
+});
+</script>
+{% endblock %}
