@@ -25,6 +25,9 @@ def healthz():
             "service": "zingit",
             "environment": current_app.config.get("APP_ENV", "development"),
             "gemini_configured": bool(Config.GEMINI_API_KEY),
+            "firebase_web_config_ready": bool(
+                Config.FIREBASE_API_KEY and Config.FIREBASE_AUTH_DOMAIN and Config.FIREBASE_PROJECT_ID
+            ),
             "firestore_client_ready": db_ready,
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }

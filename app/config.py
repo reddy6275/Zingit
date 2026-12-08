@@ -14,6 +14,23 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 
+def _fetch_cloud_run_project_id() -> Optional[str]:
+    """Auto-discover GCP project ID from Cloud Run metadata server when K_SERVICE is set."""
+    if not os.getenv("K_SERVICE"):
+        return None
+    try:
+        import urllib.request
+
+        req = urllib.request.Request(
+            "http://metadata.google.internal/computeMetadata/v1/project/project-id",
+            headers={"Metadata-Flavor": "Google"},
+        )
+        with urllib.request.urlopen(req, timeout=1.5) as resp:
+            return resp.read().decode("utf-8").strip() or None
+    except Exception:  # pragma: no cover
+        return None
+
+
 def _fetch_secret(project_id: str, secret_id: str) -> Optional[str]:
     """Fetch latest secret version from Google Secret Manager if enabled."""
     if not project_id or not secret_id:
@@ -67,12 +84,23 @@ class Config:
 
     @classmethod
     def hydrate_secrets(cls) -> None:
-        """Populate missing sensitive keys from Google Secret Manager in Cloud Run."""
+        """Populate missing sensitive keys from Google Secret Manager and Cloud Run metadata."""
+        if not cls.GOOGLE_CLOUD_PROJECT:
+            cls.GOOGLE_CLOUD_PROJECT = _fetch_cloud_run_project_id() or ""
+
         if cls.USE_SECRET_MANAGER and cls.GOOGLE_CLOUD_PROJECT:
             if not cls.GEMINI_API_KEY:
                 cls.GEMINI_API_KEY = _fetch_secret(cls.GOOGLE_CLOUD_PROJECT, "GEMINI_API_KEY") or ""
             if not cls.SECRET_KEY:
                 cls.SECRET_KEY = _fetch_secret(cls.GOOGLE_CLOUD_PROJECT, "FLASK_SECRET_KEY") or ""
+            for fb_attr in ("FIREBASE_API_KEY", "FIREBASE_AUTH_DOMAIN", "FIREBASE_PROJECT_ID", "FIREBASE_APP_ID"):
+                if not getattr(cls, fb_attr):
+                    setattr(cls, fb_attr, _fetch_secret(cls.GOOGLE_CLOUD_PROJECT, fb_attr) or "")
+
+        if not cls.FIREBASE_PROJECT_ID and cls.GOOGLE_CLOUD_PROJECT:
+            cls.FIREBASE_PROJECT_ID = cls.GOOGLE_CLOUD_PROJECT
+
+        get_public_firebase_config.cache_clear()
 
         if not cls.SECRET_KEY:
             if cls.APP_ENV == "production":
