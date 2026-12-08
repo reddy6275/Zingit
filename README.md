@@ -74,7 +74,7 @@ The Detective Agent computes a **heuristic similarity score (0–100%)**—expli
 - **Google Gemini (`google-genai`)**: Multimodal structured extraction & bounded semantic match reasoning.
 - **Google Cloud Firestore**: Persistent collections (`users`, `reports`, `private_reports`, `report_images`, `vision_cache`, `matches`, `verifications`, `recoveries`, `notifications`, `agent_logs`, `ai_usage_limits`) with atomic transactions.
 - **Firebase Anonymous Authentication (`firebase-admin` + Web SDK)**: Persistent browser identity and server-side ID token verification.
-- **Google Cloud Run + Secret Manager**: Single containerized Flask + Gunicorn service (`ZINGIT-ai`).
+- **Google Cloud Run + Secret Manager**: Single containerized Flask + Gunicorn service (`zingit`).
 - **Frontend**: HTML5, CSS3, Vanilla JS, Jinja2, GSAP + ScrollTrigger, Lenis, Lucide Icons, Canvas Confetti.
 
 ---
@@ -115,10 +115,10 @@ pytest -v
 
 ---
 
-## Cloud Run Deployment (`ZINGIT-ai`)
+## Cloud Run Deployment (`zingit`)
 
 ```bash
-gcloud run deploy ZINGIT-ai \
+gcloud run deploy zingit \
   --source . \
   --region asia-south1 \
   --allow-unauthenticated \

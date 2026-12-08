@@ -13,5 +13,5 @@
 
 ### Remaining (Requires User Credentials / Cloud & GitHub Auth)
 - [ ] **Phase 9 (Live Browser E2E + Real Google Services)**: Run full two-session browser E2E test once live Firebase Web SDK config, Firestore, and `GEMINI_API_KEY` are configured.
-- [ ] **Phase 10**: Deploy `ZINGIT-ai` to Google Cloud Run (`asia-south1`) with Secret Manager & verify public `/healthz` + end-to-end flows.
+- [ ] **Phase 10**: Deploy `zingit` to Google Cloud Run (`asia-south1`) with Secret Manager & verify public `/healthz` + end-to-end flows.
 - [ ] **Phase 11**: Push single `main` branch to public GitHub repository (< 10 MB, zero secrets) and verify.

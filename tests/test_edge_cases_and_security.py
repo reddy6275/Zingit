@@ -401,7 +401,7 @@ def test_local_dev_mode_strictly_blocked_in_production_and_cloud_run(monkeypatch
     assert is_local_dev_mode() is False
 
     monkeypatch.setattr(Config, "APP_ENV", "development")
-    monkeypatch.setenv("K_SERVICE", "ZINGIT-ai")
+    monkeypatch.setenv("K_SERVICE", "zingit")
     assert is_local_dev_mode() is False
 
     monkeypatch.delenv("K_SERVICE", raising=False)

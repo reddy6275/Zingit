@@ -22,7 +22,7 @@ def healthz():
     return jsonify(
         {
             "status": "ok",
-            "service": "ZINGIT-ai",
+            "service": "zingit",
             "environment": current_app.config.get("APP_ENV", "development"),
             "gemini_configured": bool(Config.GEMINI_API_KEY),
             "firestore_client_ready": db_ready,

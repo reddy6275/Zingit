@@ -10,7 +10,7 @@ def test_healthz_returns_200():
     assert res.status_code == 200
     data = res.get_json()
     assert data["status"] == "ok"
-    assert data["service"] == "ZINGIT-ai"
+    assert data["service"] == "zingit"
 
 
 def test_security_headers_present():
