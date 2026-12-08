@@ -124,6 +124,21 @@ class ReportUpdateInput(BaseModel):
         return _clean_str(v, 1500)
 
 
+class VisionResponseSchema(BaseModel):
+    """Strict no-default schema passed to Gemini response_schema."""
+
+    item_name: str
+    category: str
+    color: str
+    brand: str
+    material: str
+    shape: str
+    visible_features: list[str]
+    description: str
+    contains_sensitive_document: bool
+    confidence_note: str
+
+
 class VisionExtractionResult(BaseModel):
     item_name: str = Field(default="unknown", max_length=120)
     category: str = Field(default="Other", max_length=60)
@@ -144,6 +159,17 @@ class VisionExtractionResult(BaseModel):
             if cat.lower() == cleaned.lower():
                 return cat
         return "Other"
+
+
+class DetectiveResponseSchema(BaseModel):
+    """Strict no-default schema passed to Gemini response_schema."""
+
+    description_similarity: float
+    visual_similarity: float
+    matching_evidence: list[str]
+    contradictory_evidence: list[str]
+    missing_evidence: list[str]
+    explanation: str
 
 
 class DetectiveMatchEvaluation(BaseModel):

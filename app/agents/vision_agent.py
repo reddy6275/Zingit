@@ -7,7 +7,7 @@ from typing import Any
 
 from app.config import Config
 from app.extensions import get_genai_client
-from app.schemas import ALLOWED_CATEGORIES, VisionExtractionResult
+from app.schemas import ALLOWED_CATEGORIES, VisionExtractionResult, VisionResponseSchema
 from app.services.firestore_service import store
 
 logger = logging.getLogger(__name__)
@@ -84,14 +84,15 @@ def analyze_item_image(
             config=types.GenerateContentConfig(
                 system_instruction=_VISION_SYSTEM_PROMPT,
                 response_mime_type="application/json",
-                response_schema=VisionExtractionResult,
+                response_schema=VisionResponseSchema,
                 temperature=0.1,
             ),
         )
 
         parsed = getattr(response, "parsed", None)
         if parsed is not None:
-            result_obj = VisionExtractionResult.model_validate(parsed)
+            raw_dict = parsed.model_dump() if hasattr(parsed, "model_dump") else dict(parsed)
+            result_obj = VisionExtractionResult.model_validate(raw_dict)
         else:
             result_obj = VisionExtractionResult.model_validate_json(response.text)
 
@@ -122,15 +123,28 @@ def analyze_item_image(
             "model": Config.GEMINI_MODEL,
         }
     except Exception as exc:
-        logger.warning("Gemini Vision analysis failed: %s", exc)
-        err_msg = f"Gemini Vision request failed: {type(exc).__name__}. You can still edit fields and submit."
+        err_text = str(exc)
+        err_lower = err_text.lower()
+        retryable = bool(report_id)
+        if "api_key" in err_lower or "api key" in err_lower or "401" in err_lower or "403" in err_lower or "permission_denied" in err_lower:
+            err_msg = "Gemini API key was rejected or lacks permission. Check GEMINI_API_KEY configuration."
+            retryable = False
+        elif "429" in err_lower or "resource_exhausted" in err_lower or "quota" in err_lower or "rate" in err_lower:
+            err_msg = "Gemini rate limit reached. Saved manual fallback; you can retry shortly."
+        elif "404" in err_lower or "not_found" in err_lower:
+            err_msg = f"Configured Gemini model ({Config.GEMINI_MODEL}) was not found or unavailable."
+            retryable = False
+        else:
+            err_msg = f"Gemini Vision request failed ({type(exc).__name__}). You can still edit fields and submit."
+
+        logger.warning("Gemini Vision analysis failed (%s): %s", type(exc).__name__, err_msg)
         _safe_log(
             "vision",
             "image_analysis",
             "failed",
             err_msg,
             report_id=report_id,
-            retryable=bool(report_id),
+            retryable=retryable,
             retry_payload={"action": "vision_reanalyze", "report_id": report_id},
         )
         return {"ok": False, "cached": False, "ai_analyzed": False, "error": err_msg, "attributes": _empty_fallback()}

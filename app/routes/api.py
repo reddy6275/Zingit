@@ -228,6 +228,30 @@ def create_report():
 
     try:
         store.create_report(report_doc, private_doc=private_doc, image_doc=image_doc)
+
+        # Auto-run Vision Agent on uploaded Lost/Found images if not already AI-synced
+        if image_doc and not report_doc.get("ai_analyzed"):
+            raw_clean = base64.b64decode(image_doc["data_b64"])
+            vis = vision_agent.analyze_item_image(
+                image_bytes=raw_clean,
+                mime_type=image_doc["mime_type"],
+                sha256_hex=image_doc["sha256"],
+                uid=g.uid,
+                report_id=report_id,
+            )
+            if vis.get("ok"):
+                attrs = vis.get("attributes") or {}
+                enrich = {
+                    "ai_analyzed": True,
+                    "ai_features": report_doc["ai_features"] or attrs.get("visible_features", []),
+                }
+                for fld in ("brand", "color", "material", "shape"):
+                    cur_val = (report_doc.get(fld) or "unknown").lower()
+                    new_val = (attrs.get(fld) or "unknown").strip()
+                    if cur_val in ("", "unknown") and new_val and new_val.lower() != "unknown":
+                        enrich[fld] = new_val
+                report_doc = store.update_report(report_id, enrich) or report_doc
+
         matches = orchestrator.on_report_submitted(report_doc, g.uid)
         refreshed = store.get_report(report_id) or report_doc
         return jsonify(

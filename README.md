@@ -11,7 +11,7 @@
 
 - **Experimental Neo-Brutalist Editorial UI**: Faithful 11-screen design system with warm archival grid canvas, crisp 2px ink borders, high-contrast Signal Orange / Acid Lime / Lavender / Obsidian surfaces, GSAP + ScrollTrigger animations, Lenis smooth scrolling, animated SVG evidence preview, and Canvas Confetti recovery celebration.
 - **Zero-Registration Firebase Anonymous Auth**: Instant browser-specific identity verified server-side via Firebase Admin SDK ID tokens (`@require_auth`).
-- **Real AI Evidence Scanner (Vision Agent)**: Drag-and-drop & mobile camera upload, Pillow EXIF-stripping + compression, SHA-256 Firestore caching, and Gemini structured JSON attribute extraction (`gemini-2.5-flash`) with graceful manual fallback.
+- **Real AI Evidence Scanner (Vision Agent)**: Drag-and-drop & mobile camera upload, Pillow EXIF-stripping + compression, SHA-256 Firestore caching, and Gemini structured JSON attribute extraction (`gemini-3.5-flash-lite`) with graceful manual fallback.
 - **Autonomous Matching (Detective Agent)**: Automatic opposite-type candidate shortlisting, bounded Gemini semantic comparison, normalized 40/35/15/10 weighted scoring, and transparent heuristic explanations.
 - **Zero-Leak Ownership Audit (Verification Agent)**: Progressive single-question challenges checked locally without exposing private expected answers or sending sensitive secrets to external AI, with mandatory finder approval.
 - **Atomic Pickup & Handover (Recovery Agent)**: Firestore transactions lock matched items against duplicate claims, coordinate safe public campus pickup desks, and close the case (`CASE CLOSED`) only after both owner and finder confirm handover.

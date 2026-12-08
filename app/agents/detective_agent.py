@@ -10,7 +10,7 @@ from typing import Any, Optional
 
 from app.config import Config
 from app.extensions import get_genai_client
-from app.schemas import DetectiveMatchEvaluation
+from app.schemas import DetectiveMatchEvaluation, DetectiveResponseSchema
 from app.security import wrap_untrusted_for_prompt
 from app.services.firestore_service import store, utc_now_iso
 
@@ -253,16 +253,36 @@ def _gemini_evaluate_pair(
             config=types.GenerateContentConfig(
                 system_instruction=sys_inst,
                 response_mime_type="application/json",
-                response_schema=DetectiveMatchEvaluation,
+                response_schema=DetectiveResponseSchema,
                 temperature=0.1,
             ),
         )
         parsed = getattr(resp, "parsed", None)
         if parsed is not None:
-            return DetectiveMatchEvaluation.model_validate(parsed)
+            raw_dict = parsed.model_dump() if hasattr(parsed, "model_dump") else dict(parsed)
+            return DetectiveMatchEvaluation.model_validate(raw_dict)
         return DetectiveMatchEvaluation.model_validate_json(resp.text)
     except Exception as exc:
-        logger.warning("Gemini Detective comparison fallback triggered: %s", exc)
+        err_lower = str(exc).lower()
+        if "429" in err_lower or "resource_exhausted" in err_lower:
+            reason = "Gemini rate limit reached; using deterministic fallback."
+        elif "api_key" in err_lower or "401" in err_lower or "403" in err_lower:
+            reason = "Gemini API key rejected; using deterministic fallback."
+        else:
+            reason = f"Gemini evaluation error ({type(exc).__name__}); using deterministic fallback."
+        logger.warning("Gemini Detective comparison fallback triggered: %s", reason)
+        try:
+            store.log_agent_event(
+                "detective",
+                "gemini_fallback",
+                "failed",
+                reason,
+                report_id=lost.get("report_id", ""),
+                retryable=True,
+                retry_payload={"action": "detective_rescan", "report_id": lost.get("report_id", "")},
+            )
+        except Exception:
+            pass
         return None
 
 

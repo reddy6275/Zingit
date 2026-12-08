@@ -22,8 +22,12 @@ def test_store():
 
 @pytest.fixture()
 def app(test_store, monkeypatch):
+    from app.config import Config
+
     reset_clients()
     rate_limiter.reset()
+    # Keep unit tests isolated from any live .env GEMINI_API_KEY
+    monkeypatch.setattr(Config, "GEMINI_API_KEY", "")
     application = create_app({"TESTING": True, "APP_ENV": "test"})
 
     def fake_verify(token: str, app=None):
